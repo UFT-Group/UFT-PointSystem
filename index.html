@@ -199,6 +199,19 @@
             }
         }
 
+        /* ---- SVG icons (files sit next to index.html) ---- */
+        /* coloured icons (tiers, delete, edit password, redeem): plain images, scaled to the text next to them */
+        .ps-ico { display:inline-block; width:1.25em; height:1.25em; object-fit:contain; vertical-align:-0.25em; flex-shrink:0; }
+        /* black icons: painted with the surrounding text colour, so they turn white on dark backgrounds automatically
+           (and red/green when given text-red-500 / text-green-600) */
+        .ps-mono { display:inline-block; width:1em; height:1em; vertical-align:-0.14em; flex-shrink:0; background-color:currentColor;
+                   -webkit-mask:var(--m) center/contain no-repeat; mask:var(--m) center/contain no-repeat; }
+        .ico-darkmodeicon   { --m:url("darkmodeicon.svg"); }
+        .ico-lightmodeicon  { --m:url("lightmodeicon.svg"); }
+        .ico-systemmodeicon { --m:url("systemmodeicon.svg"); }
+        .ico-tickicon       { --m:url("tickicon.svg"); }
+        .ico-openlink       { --m:url("openlink.svg"); }
+        .ico-couponrefund   { --m:url("couponrefund.svg"); }
     </style>
 </head>
 <body id="main-body" class="bg-orange-50 text-stone-900 dark:text-stone-100 min-h-screen font-sans transition-colors duration-300">
@@ -259,12 +272,12 @@
             
             <div class="lg:col-span-2 flex flex-col">
                 <div class="flex flex-wrap gap-2 justify-center mb-4" id="tier-filters">
-                    <button data-tier="Platinum" onclick="toggleFilter('Platinum')" class="filter-btn px-4 py-2 bg-white dark:bg-stone-800 rounded-xl text-lg transition shadow-sm border-2 border-stone-200 dark:border-stone-700 hover:border-amber-400 grayscale opacity-50">💎</button>
-                    <button data-tier="Gold" onclick="toggleFilter('Gold')" class="filter-btn px-4 py-2 bg-white dark:bg-stone-800 rounded-xl text-lg transition shadow-sm border-2 border-stone-200 dark:border-stone-700 hover:border-amber-400 grayscale opacity-50">🥇</button>
-                    <button data-tier="Silver" onclick="toggleFilter('Silver')" class="filter-btn px-4 py-2 bg-white dark:bg-stone-800 rounded-xl text-lg transition shadow-sm border-2 border-stone-200 dark:border-stone-700 hover:border-amber-400 grayscale opacity-50">🥈</button>
-                    <button data-tier="Bronze" onclick="toggleFilter('Bronze')" class="filter-btn px-4 py-2 bg-white dark:bg-stone-800 rounded-xl text-lg transition shadow-sm border-2 border-stone-200 dark:border-stone-700 hover:border-amber-400 grayscale opacity-50">🥉</button>
-                    <button data-tier="Neutral" onclick="toggleFilter('Neutral')" class="filter-btn px-4 py-2 bg-white dark:bg-stone-800 rounded-xl text-lg transition shadow-sm border-2 border-stone-200 dark:border-stone-700 hover:border-amber-400 grayscale opacity-50">⚪</button>
-                    <button data-tier="Negative" onclick="toggleFilter('Negative')" class="filter-btn px-4 py-2 bg-white dark:bg-stone-800 rounded-xl text-lg transition shadow-sm border-2 border-stone-200 dark:border-stone-700 hover:border-amber-400 grayscale opacity-50">🚫</button>
+                    <button data-tier="Platinum" aria-label="Platinum" title="Platinum" onclick="toggleFilter('Platinum')" class="filter-btn px-4 py-2 bg-white dark:bg-stone-800 rounded-xl text-lg transition shadow-sm border-2 border-stone-200 dark:border-stone-700 hover:border-amber-400 grayscale opacity-50"><img src="platinumtier.svg" alt="" class="ps-ico" style="width:1.3em;height:1.3em"></button>
+                    <button data-tier="Gold" aria-label="Gold" title="Gold" onclick="toggleFilter('Gold')" class="filter-btn px-4 py-2 bg-white dark:bg-stone-800 rounded-xl text-lg transition shadow-sm border-2 border-stone-200 dark:border-stone-700 hover:border-amber-400 grayscale opacity-50"><img src="goldtier.svg" alt="" class="ps-ico" style="width:1.3em;height:1.3em"></button>
+                    <button data-tier="Silver" aria-label="Silver" title="Silver" onclick="toggleFilter('Silver')" class="filter-btn px-4 py-2 bg-white dark:bg-stone-800 rounded-xl text-lg transition shadow-sm border-2 border-stone-200 dark:border-stone-700 hover:border-amber-400 grayscale opacity-50"><img src="silvertier.svg" alt="" class="ps-ico" style="width:1.3em;height:1.3em"></button>
+                    <button data-tier="Bronze" aria-label="Bronze" title="Bronze" onclick="toggleFilter('Bronze')" class="filter-btn px-4 py-2 bg-white dark:bg-stone-800 rounded-xl text-lg transition shadow-sm border-2 border-stone-200 dark:border-stone-700 hover:border-amber-400 grayscale opacity-50"><img src="bronzetier.svg" alt="" class="ps-ico" style="width:1.3em;height:1.3em"></button>
+                    <button data-tier="Neutral" aria-label="Neutral" title="Neutral" onclick="toggleFilter('Neutral')" class="filter-btn px-4 py-2 bg-white dark:bg-stone-800 rounded-xl text-lg transition shadow-sm border-2 border-stone-200 dark:border-stone-700 hover:border-amber-400 grayscale opacity-50"><img src="neutraltier.svg" alt="" class="ps-ico" style="width:1.3em;height:1.3em"></button>
+                    <button data-tier="Negative" aria-label="Negative" title="Negative" onclick="toggleFilter('Negative')" class="filter-btn px-4 py-2 bg-white dark:bg-stone-800 rounded-xl text-lg transition shadow-sm border-2 border-stone-200 dark:border-stone-700 hover:border-amber-400 grayscale opacity-50"><img src="negativetier.svg" alt="" class="ps-ico" style="width:1.3em;height:1.3em"></button>
                 </div>
             
                 <div class="mb-4 relative">
@@ -376,8 +389,8 @@
                         <div class="flex justify-between items-start mb-8 border-b border-stone-700 pb-4 relative z-10">
                             <button onclick="closeProfile()" style="--kh-bg:#44403c;--kh-fg:#fff;" class="btn-key bg-stone-700 hover:bg-stone-500 text-white text-[10px] px-4 py-2 rounded-lg transition font-black uppercase tracking-widest shadow-md">✕ Close<span class="keyhint">Esc</span></button>
                             <div class="flex gap-4">
-								<button id="student-redeem-btn" onclick="openRedeem()" class="bg-blue-700 hover:bg-blue-500 text-white text-[10px] px-4 py-2 rounded-lg transition font-black uppercase tracking-widest shadow-md">Redeem 🎁</button>
-                            	<button id="student-delete-btn" onclick="deleteProfile()" class="bg-red-900 hover:bg-red-600 text-red-300 hover:text-white text-[10px] px-4 py-2 rounded-lg transition font-black uppercase tracking-widest shadow-md">Delete 🗑</button>
+								<button id="student-redeem-btn" onclick="openRedeem()" class="bg-blue-700 hover:bg-blue-500 text-white text-[10px] px-4 py-2 rounded-lg transition font-black uppercase tracking-widest shadow-md">Redeem <img src="redeembutton.svg" alt="" class="ps-ico"></button>
+                            	<button id="student-delete-btn" onclick="deleteProfile()" class="bg-red-900 hover:bg-red-600 text-red-300 hover:text-white text-[10px] px-4 py-2 rounded-lg transition font-black uppercase tracking-widest shadow-md">Delete <img src="deletebutton.svg" alt="" class="ps-ico"></button>
                         	</div>
 						</div>
                         <div class="flex flex-row justify-between items-center gap-6 relative z-10">
@@ -445,8 +458,8 @@
                     <div class="flex justify-between items-start mb-6 border-b border-stone-700 pb-4 relative z-10">
                         <button onclick="closeAdminProfileView()" style="--kh-bg:#44403c;--kh-fg:#fff;" class="btn-key bg-stone-700 hover:bg-stone-500 text-white text-[10px] px-4 py-2 rounded-lg transition font-black uppercase tracking-widest shadow-md">✕ Close<span class="keyhint">Esc</span></button>
                         <div class="flex gap-2">
-                            <button onclick="editAdminPassword()" class="bg-amber-600 hover:bg-amber-500 text-stone-900 text-[10px] px-4 py-2 rounded-lg transition font-black uppercase tracking-widest shadow-md">Edit Password 🔑</button>
-                            <button onclick="deleteAdminProfile()" class="bg-red-900 hover:bg-red-600 text-red-300 hover:text-white text-[10px] px-4 py-2 rounded-lg transition font-black uppercase tracking-widest shadow-md">Delete 🗑</button>
+                            <button onclick="editAdminPassword()" class="bg-amber-600 hover:bg-amber-500 text-stone-900 text-[10px] px-4 py-2 rounded-lg transition font-black uppercase tracking-widest shadow-md">Edit Password <img src="editpasswordbutton.svg" alt="" class="ps-ico"></button>
+                            <button onclick="deleteAdminProfile()" class="bg-red-900 hover:bg-red-600 text-red-300 hover:text-white text-[10px] px-4 py-2 rounded-lg transition font-black uppercase tracking-widest shadow-md">Delete <img src="deletebutton.svg" alt="" class="ps-ico"></button>
                         </div>
                     </div>
                     <div class="flex justify-between items-center relative z-10">
@@ -532,7 +545,7 @@
         <div class="bg-orange-50 dark:bg-stone-900 text-stone-900 dark:text-stone-100 w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden border-4 border-blue-500 flex flex-col max-h-[85vh]">
             <div class="bg-blue-800 p-5 flex justify-between items-center border-b-4 border-blue-500">
                 <div>
-                    <h3 class="text-xl font-black text-white tracking-widest uppercase">🎁 Redeem</h3>
+                    <h3 class="text-xl font-black text-white tracking-widest uppercase"><img src="redeembutton.svg" alt="" class="ps-ico"> Redeem</h3>
                     <p id="redeem-sub" class="text-xs font-bold text-blue-200 tracking-widest uppercase"></p>
                 </div>
                 <button onclick="closeRedeem()" style="--kh-bg:#1e40af;--kh-fg:#fff;" class="btn-key text-white text-2xl font-black hover:text-red-300 px-2">✕<span class="keyhint">Esc</span></button>
@@ -716,7 +729,12 @@
             ]
         };
         const REDEEM_TIER_RANK = { Silver: 1, Gold: 2, Platinum: 3 };
-        const REDEEM_TIER_EMOJI = { Silver: "🥈", Gold: "🥇", Platinum: "💎" };
+        // ===== ICONS: the svg files sit next to index.html =====
+        const tierIcon = (tier, size) => `<img src="${String(tier).toLowerCase()}tier.svg" alt="" class="ps-ico"${size ? ` style="width:${size}em;height:${size}em"` : ''}>`;   // coloured tier icons
+        const monoIcon = (name, cls) => `<span class="ps-mono ico-${name}${cls ? ' ' + cls : ''}" aria-hidden="true"></span>`;                              // black icons: take the text colour
+        // history line: the stored text keeps its leading "↩ " (other code matches on it); only what is drawn changes
+        const reasonHtml = r => { const t = String(r == null ? '' : r); return t.indexOf('↩ ') === 0 ? monoIcon('couponrefund') + ' ' + esc(t.slice(2)) : esc(t); };
+        const REDEEM_TIER_ICON = { Silver: tierIcon('Silver'), Gold: tierIcon('Gold'), Platinum: tierIcon('Platinum') };
 
         // Each option picked inside a benefit costs this many points (change it here only).
         const REDEEM_COST = 5;
@@ -1571,7 +1589,7 @@
 
         function setRedeemSub() {
             const s = rdStudent();
-            document.getElementById('redeem-sub').textContent = s ? `${s.id} · ${s.points} 🪙 · ${getTierTextOnly(s.points).replace(/^- /, '')}` : '';
+            document.getElementById('redeem-sub').innerHTML = s ? `${esc(s.id)} · ${s.points} 🪙 · ${getTierTextOnly(s.points).replace(/^- /, '')}` : '';
         }
 
         function openRedeem() {
@@ -1651,7 +1669,7 @@
             let h = `<p class="text-xs font-bold text-stone-500 dark:text-stone-400">Choose ONE benefit. Prices are shown on the next screen. Higher-tier benefits are locked.</p>`;
             TIER_ORDER.forEach(t => {
                 const open = REDEEM_TIER_RANK[t] <= rank, L = Coupons.LETTER_BY_TIER[t];
-                h += `<h4 class="mt-5 mb-1 text-sm font-black uppercase tracking-widest text-maroon dark:text-amber-500">${REDEEM_TIER_EMOJI[t]} ${t} ${open ? '' : '🔒 locked'}</h4>
+                h += `<h4 class="mt-5 mb-1 text-sm font-black uppercase tracking-widest text-maroon dark:text-amber-500">${REDEEM_TIER_ICON[t]} ${t} ${open ? '' : '<img src="lockedicon.svg" alt="" class="ps-ico"> locked'}</h4>
                 <div class="overflow-x-auto"><table class="w-full text-left text-sm border-collapse"><thead><tr class="text-[10px] uppercase tracking-widest text-stone-500 dark:text-stone-400"><th class="p-2 w-14">ID</th><th class="p-2">Benefit</th><th class="p-2">Description</th></tr></thead><tbody>`;
                 REDEEM_LISTS[t].forEach((b, i) => {
                     const sp = usedNow[L + (i + 1)], gone = !!sp && [...sp].filter(k => k < Coupons.usable(b)).length >= Coupons.usable(b);   // nothing left this month
@@ -1701,7 +1719,7 @@
                     <p class="text-sm font-black">${n} selected · Cost <span class="text-red-600 dark:text-red-400">${cost}</span> 🪙 · Balance after <span class="${after < 0 ? 'text-red-600 dark:text-red-400' : ''}">${after}</span> 🪙</p>
                 </div>
                 <p id="redeem-err" class="mt-3 min-h-[1.25rem] text-sm font-bold text-red-600 dark:text-red-400">${n && after < 0 ? 'Not enough points for this selection.' : ''}</p>
-                <button onclick="confirmRedeem()" ${ok ? '' : 'disabled'} class="rd-nav mt-2 w-full py-3 rounded-xl bg-blue-700 hover:bg-blue-600 text-white font-black uppercase tracking-widest border-b-4 border-blue-900 shadow-lg ${ok ? '' : 'opacity-40 cursor-not-allowed'}">🎁 Redeem for ${cost} 🪙</button>`;
+                <button onclick="confirmRedeem()" ${ok ? '' : 'disabled'} class="rd-nav mt-2 w-full py-3 rounded-xl bg-blue-700 hover:bg-blue-600 text-white font-black uppercase tracking-widest border-b-4 border-blue-900 shadow-lg ${ok ? '' : 'opacity-40 cursor-not-allowed'}"><img src="redeembutton.svg" alt="" class="ps-ico"> Redeem for ${cost} 🪙</button>`;
             rdBody().innerHTML = h; rdReady();
         }
 
@@ -1727,7 +1745,14 @@
             copyRedeemCode();   // tries to copy straight away; the message under the code says whether it worked
         }
         // Printable PNG: QR code on white, a short caption (student, benefit, expiry) and the code as text underneath
-        function buildQRCanvas(r) {
+        // Pictures for the QR code's brand mark. They are drawn into the canvas, so they are loaded ahead of time (keep both files next to index.html).
+        // sx/sy/sw/sh is each picture's real content area, so the empty margins around it are skipped.
+        const QR_BRAND = {
+            logo: { img: new Image(), file: 'UFT_Group_Logo_bg_ffffff.png', sx: 228, sy: 185, sw: 636, sh: 675 },
+            text: { img: new Image(), file: 'UFT_Group_text_bg_ffffff.png', sx: 154, sy: 1346, sw: 3598, sh: 1348 }
+        };
+        Object.values(QR_BRAND).forEach(b => { b.img.src = b.file; });
+        function buildQRCanvas(r, withBrand) {
             const qr = QR.encode(r.code);
             const quiet = 4, mods = qr.size + quiet * 2, scale = Math.max(6, Math.ceil(560 / mods)), qrPx = mods * scale;
             const W = Math.max(qrPx + 40, 640), pad = 20, maxW = W - pad * 2;
@@ -1753,7 +1778,11 @@
             ];
             blocks[0].lines = wrap(blocks[0].lines[0], blocks[0].font, maxW);
             const textH = blocks.reduce((h, b) => h + b.lines.length * b.lh + (b.gap || 0), 0);
-            canvas.width = W; canvas.height = pad + 40 + qrPx + 8 + textH + pad;
+            const ready = b => b.img.complete && b.img.naturalWidth > 0;
+            const useImgs = withBrand !== false && ready(QR_BRAND.logo) && ready(QR_BRAND.text);
+            const logoH = 56, logoW = logoH * QR_BRAND.logo.sw / QR_BRAND.logo.sh, wmW = 230, wmH = wmW * QR_BRAND.text.sh / QR_BRAND.text.sw;
+            const brandH = useImgs ? 14 + logoH + 6 + 18 + 4 + wmH : 66;           // room for the brand mark below the text
+            canvas.width = W; canvas.height = Math.ceil(pad + 40 + qrPx + 8 + textH + brandH + pad);
             ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
             ctx.fillStyle = '#000'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
             ctx.font = 'bold 30px sans-serif'; ctx.fillText('COUPON', W / 2, pad);
@@ -1763,6 +1792,25 @@
             }
             let ty = oy + qrPx + 8;
             blocks.forEach(b => { ty += b.gap || 0; ctx.font = b.font; b.lines.forEach(l => { ctx.fillText(l, W / 2, ty); ty += b.lh; }); });
+            // brand mark: logo + PointSystem(TM) in bold, then "by" and the UFT Group picture on the next lines
+            ty += 14; ctx.fillStyle = '#000';
+            ctx.font = 'bold 28px sans-serif'; const bw1 = ctx.measureText('PointSystem').width;
+            ctx.font = 'bold 12px sans-serif'; const bw2 = ctx.measureText('TM').width;
+            if (useImgs) {
+                const L = QR_BRAND.logo, T = QR_BRAND.text, gap = 10, x0 = W / 2 - (logoW + gap + bw1 + 2 + bw2) / 2, tx = x0 + logoW + gap;
+                ctx.drawImage(L.img, L.sx, L.sy, L.sw, L.sh, x0, ty, logoW, logoH);
+                ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+                ctx.font = 'bold 28px sans-serif'; ctx.fillText('PointSystem', tx, ty + logoH / 2);
+                ctx.font = 'bold 12px sans-serif'; ctx.fillText('TM', tx + bw1 + 2, ty + logoH / 2 - 12);
+                ctx.textBaseline = 'top'; ctx.textAlign = 'center'; ty += logoH + 6;
+                ctx.font = '600 15px sans-serif'; ctx.fillText('by', W / 2, ty); ty += 18 + 4;
+                ctx.drawImage(T.img, T.sx, T.sy, T.sw, T.sh, W / 2 - wmW / 2, ty, wmW, wmH);
+            } else {                                          // pictures missing or blocked: same mark as plain text
+                const bx = W / 2 - (bw1 + 2 + bw2) / 2; ctx.textAlign = 'left';
+                ctx.font = 'bold 26px sans-serif'; ctx.fillText('PointSystem', bx, ty);
+                ctx.font = 'bold 11px sans-serif'; ctx.fillText('TM', bx + bw1 + 2, ty + 1);
+                ctx.textAlign = 'center'; ctx.font = '600 15px sans-serif'; ctx.fillText('by UFT Group', W / 2, ty + 32);
+            }
             return canvas;
         }
 
@@ -1770,8 +1818,13 @@
             const msg = document.getElementById('redeem-qr-msg'); if (msg) msg.textContent = '';
             if (!RD.last) return;
             try {
-                RD.qrCanvas = buildQRCanvas(RD.last);
-                document.getElementById('qr-img').src = RD.qrCanvas.toDataURL('image/png');
+                try {
+                    RD.qrCanvas = buildQRCanvas(RD.last, true);
+                    document.getElementById('qr-img').src = RD.qrCanvas.toDataURL('image/png');
+                } catch (e0) {                              // the pictures were refused (e.g. page opened from a file): plain-text brand mark instead
+                    RD.qrCanvas = buildQRCanvas(RD.last, false);
+                    document.getElementById('qr-img').src = RD.qrCanvas.toDataURL('image/png');
+                }
             } catch (e) { if (msg) msg.textContent = 'Could not create the QR code: ' + e.message; return; }
             document.getElementById('qr-modal').classList.remove('hidden');
             downloadQR();                                    // the printable PNG is saved straight away
@@ -1845,7 +1898,7 @@
             document.getElementById('rec-success-body').innerHTML = `
                 <p class="text-xs font-black uppercase tracking-widest text-stone-500 dark:text-stone-400">Student</p><p class="font-mono font-black text-lg">${esc(r.uid)}</p>
                 <p class="mt-3 text-xs font-black uppercase tracking-widest text-stone-500 dark:text-stone-400">Benefit</p>
-                <p class="font-black">${REDEEM_TIER_EMOJI[r.tier] || ''} ${esc(r.benefit)} <span class="font-mono text-sm text-blue-700 dark:text-blue-400">${esc(r.req)}</span></p>
+                <p class="font-black">${REDEEM_TIER_ICON[r.tier] || ''} ${esc(r.benefit)} <span class="font-mono text-sm text-blue-700 dark:text-blue-400">${esc(r.req)}</span></p>
                 <ul class="mt-1 text-sm font-bold list-disc pl-6">${r.perks.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
                 <p class="mt-3 text-xs text-stone-500 dark:text-stone-400">Issued ${esc(r.issued)} by ${esc(r.issuer)} · ${r.cost} 🪙 paid</p>`;
             document.getElementById('rec-success-modal').classList.remove('hidden');
@@ -2051,7 +2104,7 @@
             privacy: 'uftgroupprivacypolicy.pdf',
             manual:  'PointSystem_v453_LatestManual_compress.pdf'      // the "?" Operating Manual button: registered admins only
         };
-        const THEME_OPTS = [['light', '☀️', 'Light'], ['dark', '🌙', 'Dark'], ['system', '🖥️', 'System']];
+        const THEME_OPTS = [['light', 'lightmodeicon', 'Light'], ['dark', 'darkmodeicon', 'Dark'], ['system', 'systemmodeicon', 'System']];
         const SET = { opener: null, prevField: null };
         // Remember the field you were in just before the gear was pressed, so Esc can put the cursor back exactly there.
         (function () {
@@ -2103,12 +2156,12 @@
                 const cls = on ? 'bg-maroon text-white border-amber-500 shadow-inner'
                                : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border-stone-300 dark:border-stone-700 hover:border-amber-500';
                 return '<button type="button" data-mode="' + m + '" aria-pressed="' + on + '" onclick="settingsPickTheme(\'' + m + '\')" class="flex flex-col items-center justify-center gap-1 min-h-[4.25rem] px-1 py-3 rounded-xl border-2 font-black uppercase tracking-wider text-[11px] sm:text-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ' + cls + '">'
-                     + '<span class="text-2xl leading-none">' + icon + '</span><span>' + label + '</span></button>';
+                     + '<span class="ps-mono ico-' + icon + '" style="width:1.6rem;height:1.6rem" aria-hidden="true"></span><span>' + label + '</span></button>';
             }).join('');
             const note = themeMode === 'system' ? 'Following your device: currently ' + (isDarkMode ? 'dark' : 'light') + '.' : '&nbsp;';
             // each document is a PDF that opens in a new tab, so nothing here touches the sign-in or the open session
             const pdfRow = (key, label, lead) => {
-                const inner = lead + '<span class="flex-1">' + label + '</span><span class="text-lg" aria-hidden="true">↗</span>';
+                const inner = lead + '<span class="flex-1">' + label + '</span><span class="ps-mono ico-openlink text-lg" aria-hidden="true"></span>';
                 return pdfReady(key)
                     ? '<a href="' + SETTINGS_PDFS[key] + '" target="_blank" rel="noopener noreferrer" class="' + row + '">' + inner + '</a>'
                     : '<button type="button" onclick="settingsPdfMissing()" class="' + row + '">' + inner + '</button>';
@@ -2748,9 +2801,9 @@
 		
 		    // Configured visually as [2nd Place, 1st Place, 3rd Place]
 		    const config = [
-		        { data: top3[1], height: 'h-3/5', bg: 'bg-stone-300 dark:bg-stone-600', text: 'text-stone-700 dark:text-stone-200', emoji: '🥈' },
-		        { data: top3[0], height: 'h-full', bg: 'bg-amber-400 dark:bg-amber-500', text: 'text-stone-900', emoji: '🥇' },
-		        { data: top3[2], height: 'h-1/3', bg: 'bg-orange-300 dark:bg-orange-800', text: 'text-orange-900 dark:text-orange-200', emoji: '🥉' }
+		        { data: top3[1], height: 'h-3/5', bg: 'bg-stone-300 dark:bg-stone-600', text: 'text-stone-700 dark:text-stone-200' },
+		        { data: top3[0], height: 'h-full', bg: 'bg-amber-400 dark:bg-amber-500', text: 'text-stone-900' },
+		        { data: top3[2], height: 'h-1/3', bg: 'bg-orange-300 dark:bg-orange-800', text: 'text-orange-900 dark:text-orange-200' }
 		    ];
 		
 		    podiumDiv.innerHTML = config.map(pos => {
@@ -2781,14 +2834,14 @@
 		
 		    const max = Math.max(plati, gol, silv, bron, neutr, nega,1);
 		    
-		    // Configured as requested: Highest League First, color coded, emoji on X axis
+		    // Configured as requested: Highest League First, color coded, tier icon on X axis
 		    const bars = [
-		        { count: plati, color: 'bg-cyan-200 dark:bg-cyan-800', emoji: '💎' },
-		        { count: gol, color: 'bg-amber-300 dark:bg-amber-600', emoji: '🥇' },
-		        { count: silv, color: 'bg-stone-300 dark:bg-stone-600', emoji: '🥈' },
-				{ count: bron, color: 'bg-orange-400 dark:bg-orange-800', emoji: '🥉'},
-				{ count: neutr, color: 'bg-slate-300 dark:bg-slate-500', emoji: '⚪'},
-				{ count: nega, color: 'bg-red-400 dark:bg-red-800', emoji: '🚫'}
+		        { count: plati, color: 'bg-cyan-200 dark:bg-cyan-800', icon: tierIcon('Platinum', 1.1) },
+		        { count: gol, color: 'bg-amber-300 dark:bg-amber-600', icon: tierIcon('Gold', 1.1) },
+		        { count: silv, color: 'bg-stone-300 dark:bg-stone-600', icon: tierIcon('Silver', 1.1) },
+				{ count: bron, color: 'bg-orange-400 dark:bg-orange-800', icon: tierIcon('Bronze', 1.1) },
+				{ count: neutr, color: 'bg-slate-300 dark:bg-slate-500', icon: tierIcon('Neutral', 1.1) },
+				{ count: nega, color: 'bg-red-400 dark:bg-red-800', icon: tierIcon('Negative', 1.1) }
 		    ];
 		
 		    chartDiv.innerHTML = bars.map(b => {
@@ -2797,7 +2850,7 @@
 		            <div class="w-1/6 h-full flex flex-col justify-end items-center relative group">
 		                <div class="w-full ${b.color} rounded-t-md transition-all duration-500 flex justify-center items-start pt-1 shadow-md" style="height: ${h}%;">
 		                </div>
-		                <div class="absolute -bottom-8 text-2xl">${b.emoji}</div>
+		                <div class="absolute -bottom-8 text-2xl">${b.icon}</div>
 		            </div>
 		        `;
 		    }).join('');
@@ -2825,27 +2878,27 @@
 		
 		function getTierBadge(points) {
 		    if (points >= CONFIG.TIERS.PLATINUM) {
-		        return `<span class="px-2.5 py-1 bg-cyan-100 text-cyan-800 dark:bg-cyan-900/50 dark:text-cyan-400 border border-cyan-300 dark:border-cyan-800 rounded-lg text-[10px] font-black tracking-wider uppercase flex items-center justify-center gap-1 w-24">💎 Platinum</span>`;
+		        return `<span class="px-2.5 py-1 bg-cyan-100 text-cyan-800 dark:bg-cyan-900/50 dark:text-cyan-400 border border-cyan-300 dark:border-cyan-800 rounded-lg text-[10px] font-black tracking-wider uppercase flex items-center justify-center gap-1 w-24">${tierIcon('Platinum', 1.5)} Platinum</span>`;
 		    } else if (points >= CONFIG.TIERS.GOLD) {
-		        return `<span class="px-2.5 py-1 bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-400 border border-amber-300 dark:border-amber-800 rounded-lg text-[10px] font-black tracking-wider uppercase flex items-center justify-center gap-1 w-24">🥇 Gold</span>`;
+		        return `<span class="px-2.5 py-1 bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-400 border border-amber-300 dark:border-amber-800 rounded-lg text-[10px] font-black tracking-wider uppercase flex items-center justify-center gap-1 w-24">${tierIcon('Gold', 1.5)} Gold</span>`;
 		    } else if (points >= CONFIG.TIERS.SILVER) {
-		        return `<span class="px-2.5 py-1 bg-stone-200 text-stone-800 dark:bg-stone-800/80 dark:text-stone-300 border border-stone-300 dark:border-stone-700 rounded-lg text-[10px] font-black tracking-wider uppercase flex items-center justify-center gap-1 w-24">🥈 Silver</span>`;
+		        return `<span class="px-2.5 py-1 bg-stone-200 text-stone-800 dark:bg-stone-800/80 dark:text-stone-300 border border-stone-300 dark:border-stone-700 rounded-lg text-[10px] font-black tracking-wider uppercase flex items-center justify-center gap-1 w-24">${tierIcon('Silver', 1.5)} Silver</span>`;
 		    } else if (points > 0) {
-		        return `<span class="px-2.5 py-1 bg-orange-100 text-orange-800 dark:bg-orange-900/50 dark:text-orange-400 border border-orange-300 dark:border-orange-800 rounded-lg text-[10px] font-black tracking-wider uppercase flex items-center justify-center gap-1 w-24">🥉 Bronze</span>`;
+		        return `<span class="px-2.5 py-1 bg-orange-100 text-orange-800 dark:bg-orange-900/50 dark:text-orange-400 border border-orange-300 dark:border-orange-800 rounded-lg text-[10px] font-black tracking-wider uppercase flex items-center justify-center gap-1 w-24">${tierIcon('Bronze', 1.5)} Bronze</span>`;
 		    } else if (points === 0) {
-		        return `<span class="px-2.5 py-1 bg-slate-100 text-slate-600 dark:bg-slate-900/80 dark:text-slate-400 border border-slate-300 dark:border-slate-800 rounded-lg text-[10px] font-black tracking-wider uppercase flex items-center justify-center gap-1 w-24">⚪ Neutral</span>`;
+		        return `<span class="px-2.5 py-1 bg-slate-100 text-slate-600 dark:bg-slate-900/80 dark:text-slate-400 border border-slate-300 dark:border-slate-800 rounded-lg text-[10px] font-black tracking-wider uppercase flex items-center justify-center gap-1 w-24">${tierIcon('Neutral', 1.5)} Neutral</span>`;
 		    } else {
-		        return `<span class="px-2.5 py-1 bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-400 border border-red-300 dark:border-red-900/50 rounded-lg text-[10px] font-black tracking-wider uppercase flex items-center justify-center gap-1 w-24">🚫 Negative</span>`;
+		        return `<span class="px-2.5 py-1 bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-400 border border-red-300 dark:border-red-900/50 rounded-lg text-[10px] font-black tracking-wider uppercase flex items-center justify-center gap-1 w-24">${tierIcon('Negative', 1.5)} Negative</span>`;
 		    }
 		}
 
 		function getTierTextOnly(points) {
-		    if (points >= CONFIG.TIERS.PLATINUM) return "- 💎 Platinum";
-		    if (points >= CONFIG.TIERS.GOLD) return "- 🥇 Gold";
-		    if (points >= CONFIG.TIERS.SILVER) return "- 🥈 Silver";
-		    if (points > 0) return "- 🥉 Bronze";
-		    if (points === 0) return "- ⚪ Neutral";
-		    return "- 🚫 Negative";
+		    if (points >= CONFIG.TIERS.PLATINUM) return `- ${tierIcon('Platinum')} Platinum`;
+		    if (points >= CONFIG.TIERS.GOLD) return `- ${tierIcon('Gold')} Gold`;
+		    if (points >= CONFIG.TIERS.SILVER) return `- ${tierIcon('Silver')} Silver`;
+		    if (points > 0) return `- ${tierIcon('Bronze')} Bronze`;
+		    if (points === 0) return `- ${tierIcon('Neutral')} Neutral`;
+		    return `- ${tierIcon('Negative')} Negative`;
 		}
 		
         function renderLeaderboard() {
@@ -2994,7 +3047,7 @@
             
             document.getElementById('modal-id').innerText = s.id;
             document.getElementById('modal-points').innerText = s.points;
-            document.getElementById('modal-tier-text').innerText = getTierTextOnly(s.points);
+            document.getElementById('modal-tier-text').innerHTML = getTierTextOnly(s.points);
 			
             const histList = document.getElementById('modal-history-list');
             histList.innerHTML = '';
@@ -3019,7 +3072,7 @@
 			        histList.innerHTML += `
 			            <div class="flex justify-between items-center bg-stone-50 dark:bg-stone-900 p-3 rounded-xl border border-stone-100 dark:border-stone-700">
 			                <div>
-			                    <p class="font-bold text-sm text-stone-800 dark:text-stone-200">${esc(h.reason)} <span class="text-[10px] text-stone-500 opacity-80 uppercase ml-1">(BY ${esc(h.admin || 'System')})</span></p>
+			                    <p class="font-bold text-sm text-stone-800 dark:text-stone-200">${reasonHtml(h.reason)} <span class="text-[10px] text-stone-500 opacity-80 uppercase ml-1">(BY ${esc(h.admin || 'System')})</span></p>
 			                    <p class="text-[10px] text-stone-400 font-mono uppercase">${esc(h.date)}</p>
 			                </div>
 			                <div class="text-right">
@@ -3114,7 +3167,7 @@
                     plugins: { legend: { display: false }, tooltip: {
                         callbacks: { 
                             title: (c) => chartPoints[c[0].dataIndex].historyItem.date, 
-                            label: (c) => `Reason: ${chartPoints[c.dataIndex].historyItem.reason} | Total: ${c.raw}` 
+                            label: (c) => `Reason: ${String(chartPoints[c.dataIndex].historyItem.reason).replace(/^↩ /, '')} | Total: ${c.raw}` 
                         }
                     }},
                     scales: {
