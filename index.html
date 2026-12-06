@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#7f1d1d">
     <title>PointSystem v4.5.3</title>
-	<link rel="icon" type="image/png" href="UFTLOGO.png">
+	<link rel="icon" type="image/png" href="Coin1back.png">
+	<link rel="apple-touch-icon" href="Coin1back.png">
     <script>
         // Apply the theme immediately, before the page is drawn: the saved choice ('light' / 'dark'), otherwise the device's
         // light/dark setting, and dark if the device gives no preference.
@@ -32,9 +33,9 @@
     <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <script>tailwind.config = { darkMode: 'class' }</script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -211,59 +212,45 @@
         .ico-tickicon       { --m:url("tickicon.svg"); }
         .ico-openlink       { --m:url("openlink.svg"); }
         .ico-couponrefund   { --m:url("couponrefund.svg"); }
-
-        /* ===================== LOADING ANIMATIONS ===================== */
-        /* three bouncing dots (inherit the text colour) */
-        .bdots { display:inline-flex; gap:.2em; margin-left:.25em; align-items:baseline; }
-        .bdots i { display:inline-block; width:.3em; height:.3em; border-radius:50%; background:currentColor; animation:bdot 1.05s ease-in-out infinite; }
-        .bdots i:nth-child(2) { animation-delay:.15s; }
-        .bdots i:nth-child(3) { animation-delay:.3s; }
-        @keyframes bdot { 0%,70%,100% { transform:translateY(0); opacity:.5; } 35% { transform:translateY(-.55em); opacity:1; } }
-
-        /* full-page "white wash": page behind gets blurred + brightened, coin spins in the middle */
-        #busy-overlay {
-            position:fixed; inset:0; z-index:300; display:flex; align-items:center; justify-content:center;
-            background:radial-gradient(circle at 50% 44%, rgba(255,255,255,.80), rgba(255,248,232,.56) 68%);
-            -webkit-backdrop-filter:blur(7px) brightness(1.2) saturate(1.05); backdrop-filter:blur(7px) brightness(1.2) saturate(1.05);
-            opacity:0; visibility:hidden; transition:opacity .22s ease, visibility 0s linear .22s;
-            cursor:progress; -webkit-user-select:none; user-select:none;
-        }
-        #busy-overlay.on { opacity:1; visibility:visible; transition:opacity .22s ease; }
-        #busy-overlay.instant { transition:none !important; }
-        #busy-overlay:not(.on) .pcoin, #busy-overlay:not(.on) .pcoin-shadow, #busy-overlay:not(.on) .bdots i { animation-play-state:paused; }
-        .busy-card { display:flex; flex-direction:column; align-items:center; gap:38px; padding:1rem; }
-        .pcoin-scene { position:relative; width:132px; height:132px; perspective:720px; }
-        .pcoin { position:relative; width:100%; height:100%; transform-style:preserve-3d; will-change:transform; animation:pcoinSpin 2.6s linear infinite; }
-        @keyframes pcoinSpin { from { transform:rotateX(-14deg) rotateY(0deg); } to { transform:rotateX(-14deg) rotateY(360deg); } }
-        .pface { position:absolute; inset:0; -webkit-backface-visibility:hidden; backface-visibility:hidden; }
-        .pface svg { display:block; width:100%; height:100%; }
-        .pfront { transform:translateZ(7.5px); }
-        .pback  { transform:rotateY(180deg) translateZ(7.5px); }
-        .pedge { position:absolute; inset:1px; border-radius:50%;
-                 background:conic-gradient(from 20deg,#8a5a08,#f3b92a 18%,#fff0a0 28%,#d98e0b 45%,#8a5a08 60%,#e9a417 78%,#fcd45a 88%,#8a5a08); }
-        .pcoin-shadow { position:absolute; left:50%; bottom:-30px; width:92px; height:14px; margin-left:-46px; border-radius:50%;
-                        background:rgba(120,53,15,.38); filter:blur(6px); animation:pshadow 2.6s ease-in-out infinite; }
-        @keyframes pshadow { 0%,50%,100% { transform:scaleX(1); opacity:.9; } 25%,75% { transform:scaleX(.42); opacity:.6; } }
-        .busy-label { color:#7f1d1d; font-weight:900; font-size:1.05rem; letter-spacing:.22em; text-transform:uppercase; text-shadow:0 1px 0 rgba(255,255,255,.9), 0 0 14px rgba(255,255,255,.9); }
-        #busy-cancel.hidden { display:none; }
-        #busy-cancel { margin-top:-14px; padding:.35rem 1.1rem; border-radius:.75rem; background:rgba(127,29,29,.9); color:#fff; font-weight:900; font-size:.65rem; letter-spacing:.2em; text-transform:uppercase; border-bottom:3px solid rgba(0,0,0,.35); }
-        @media (max-width:767px) { .pcoin-scene { width:112px; height:112px; } .busy-card { gap:34px; } .busy-label { font-size:.95rem; } }
-        @media (prefers-reduced-motion:reduce) { .pcoin { animation-duration:7s; } .pcoin-shadow { animation-duration:7s; } }
-
-        /* long transaction logs: the browser skips layout/paint of rows that are off-screen */
-        .hist-row { content-visibility:auto; contain-intrinsic-size:auto 64px; }
+        .ico-systemmodeicon { --m:url("systemmodeicon.svg"); }
+        /* ---- LOADING: white wash over the page, a spinning 3D gold coin, "Loading" with bouncing dots ---- */
+        #busy-overlay { position:fixed; inset:0; z-index:300; display:flex; align-items:center; justify-content:center; opacity:0; transition:opacity .22s ease; }
+        #busy-overlay.hidden { display:none; }      /* the id rule above would otherwise beat Tailwind's .hidden */
+        #busy-overlay.on { opacity:1; }
+        .busy-wash { position:absolute; inset:0; background:rgba(255,255,255,.6);
+                     -webkit-backdrop-filter:blur(2px) brightness(1.18) saturate(1.1); backdrop-filter:blur(2px) brightness(1.18) saturate(1.1); }
+        .busy-box { position:relative; display:flex; flex-direction:column; align-items:center; }
+        .coin-stage { width:150px; height:150px; perspective:760px; }
+        .coin-tilt { width:100%; height:100%; transform-style:preserve-3d; transform:rotateX(-14deg); }
+        .coin-spin { position:relative; width:100%; height:100%; transform-style:preserve-3d; animation:coin-spin 1.7s linear infinite; will-change:transform; }
+        @keyframes coin-spin { to { transform:rotateY(360deg); } }
+        /* the edge of the coin: thin discs in Coin1's rim colours */
+        .coin-slice { position:absolute; inset:1px; border-radius:50%; background:linear-gradient(90deg,#8a5a08,#e6b520 30%,#fdd427 52%,#d9a21a 74%,#98610a); }
+        .coin-stage { --S:150px; }
+        .coin-face { position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; background-size:100% 100%; background-repeat:no-repeat; }
+        .coin-front { background-image:url("Coin1.png"); }
+        /* Coin1back.png is 446x446 with the coin at x3 y1, 443 wide: scaled and shifted so the coin fills the face */
+        .coin-back  { background-image:url("Coin1back.png"); background-size:calc(var(--S) * 1.00677) calc(var(--S) * 1.00451); background-position:calc(var(--S) * -0.00677) calc(var(--S) * -0.00225); }
+        /* if the coin pictures are missing nothing is drawn: only the loading text shows */
+        .busy-box:not(.has-coin) .coin-stage, .busy-box:not(.has-coin) .coin-shadow { display:none; }
+        .busy-box:not(.has-coin) .busy-text { margin-top:0; }
+        /* small coin pictures inside text (Coin1 = one coin, Coin2 = a stack, Coin3 = several stacks); background-image + crop set per picture in JS */
+        /* leaderboard rows: one fixed size for everybody; the coin picture lives in a fixed slot so a stack never makes a row taller */
+        .coin-slot { display:inline-flex; align-items:center; justify-content:center; height:2.9rem; width:4.2rem; flex-shrink:0; }
+        .coin-ico { display:inline-block; height:1em; vertical-align:-0.18em; background-repeat:no-repeat; flex-shrink:0; }
+        .coin-front { transform:translateZ(7px); }
+        .coin-back  { transform:rotateY(180deg) translateZ(7px); }
+        .coin-shadow { width:110px; height:14px; margin-top:6px; border-radius:50%; background:radial-gradient(closest-side,rgba(120,70,0,.38),rgba(120,70,0,0)); animation:coin-shadow 1.7s linear infinite; }
+        @keyframes coin-shadow { 0%,50%,100% { transform:scaleX(1); } 25%,75% { transform:scaleX(.82); } }
+        .busy-text { margin-top:14px; font:800 15px/1 system-ui,-apple-system,"Segoe UI",sans-serif; letter-spacing:.24em; text-transform:uppercase; color:#7c2d12; }
+        .bdots { display:inline-flex; align-items:flex-end; gap:3px; margin-left:4px; height:1em; }
+        .bdots i { width:5px; height:5px; border-radius:50%; background:currentColor; display:inline-block; animation:bdot-bounce 1s ease-in-out infinite; }
+        .bdots i:nth-child(2) { animation-delay:.15s; } .bdots i:nth-child(3) { animation-delay:.3s; }
+        @keyframes bdot-bounce { 0%,60%,100% { transform:translateY(0); opacity:.55; } 30% { transform:translateY(-6px); opacity:1; } }
+        @media (prefers-reduced-motion:reduce) { .coin-spin { animation-duration:5s; } }
     </style>
 </head>
 <body id="main-body" class="bg-orange-50 text-stone-900 dark:text-stone-100 min-h-screen font-sans transition-colors duration-300">
-
-    <!-- Loading overlay: white-wash + spinning UFT coin. Filled and driven by Busy (script below). -->
-    <aside id="busy-overlay" role="status" aria-live="polite" aria-hidden="true">
-        <div class="busy-card">
-            <div class="pcoin-scene"><div class="pcoin" id="busy-coin"></div><div class="pcoin-shadow"></div></div>
-            <div class="busy-label"><span id="busy-label-text">Loading</span><span class="bdots"><i></i><i></i><i></i></span></div>
-            <button id="busy-cancel" type="button" class="hidden">Cancel</button>
-        </div>
-    </aside>
 
 
     <nav class="bg-maroon text-white p-4 flex flex-col md:flex-row justify-between items-center shadow-2xl border-b-4 border-amber-500 gap-4">
@@ -449,7 +436,7 @@
                             </div>
                             <div>
                                 <p class="text-amber-500 text-xs font-black uppercase tracking-widest mb-1">Total Balance</p>
-                                <p class="text-5xl font-black text-amber-400 drop-shadow-lg"><span id="active-points">0</span><span class="text-5xl ml-2 opacity-80">🪙</span></p>
+                                <p class="text-5xl font-black text-amber-400 drop-shadow-lg"><span id="active-points">0</span><span id="active-coin" class="text-5xl ml-2 inline-flex items-center align-middle"></span></p>
                             </div>
                         </div>
                     </div>
@@ -681,7 +668,7 @@
 				</div>
                 <div class="text-right relative z-10 flex items-center gap-6">
                     <div>
-                        <p class="text-4xl font-black text-amber-400"><span id="modal-points">0</span> 🪙</p>
+                        <p class="text-4xl font-black text-amber-400"><span id="modal-points">0</span> <span id="modal-coin" class="inline-flex items-center align-middle"></span></p>
                     </div>
                     <button onclick="closeModal()" style="--kh-bg:rgba(28,25,23,.85);--kh-fg:#fff;" class="btn-key bg-black/40 hover:bg-red-600 text-white w-10 h-10 rounded-full flex items-center justify-center transition font-black text-xl border-2 border-white/20">✕<span class="keyhint">Esc</span></button>
                 </div>
@@ -699,6 +686,16 @@
 			</div>
     	</div>
 	</div>
+    <!-- ===== LOADING OVERLAY (shown by Busy.start(); the coin faces are Coin1.png and Coin1back.png, set in CSS) ===== -->
+    <div id="busy-overlay" class="hidden" role="status" aria-live="polite" aria-label="Loading">
+        <div class="busy-wash"></div>
+        <div class="busy-box">
+            <div class="coin-stage"><div class="coin-tilt"><div class="coin-spin" id="coin-spin"></div></div></div>
+            <div class="coin-shadow"></div>
+            <p class="busy-text"><span id="busy-label">Loading</span><span class="bdots" aria-hidden="true"><i></i><i></i><i></i></span></p>
+        </div>
+    </div>
+
     <script>
         const multi = 10;
         const CONFIG = { 
@@ -778,6 +775,63 @@
             ]
         };
         const REDEEM_TIER_RANK = { Silver: 1, Gold: 2, Platinum: 3 };
+        // ===== LOADING ANIMATION: white wash + spinning 3D gold coin + "Loading" with bouncing dots =====
+        const dotsHtml = t => `${t}<span class="bdots" aria-hidden="true"><i></i><i></i><i></i></span>`;   // three bouncing dots after a label
+        const Busy = (function () {
+            let count = 0, showTimer = null, hideTimer = null, watchdog = null, shown = false, built = false;
+            const el = () => document.getElementById('busy-overlay');
+            function buildOnce() {                                   // the coin: 13 thin discs make its edge, two painted faces
+                if (built) return; built = true;
+                const spin = document.getElementById('coin-spin');
+                for (let z = -6; z <= 6; z++) { const d = document.createElement('div'); d.className = 'coin-slice'; d.style.transform = `translateZ(${z}px)`; spin.appendChild(d); }
+                const fr = document.createElement('div'), bk = document.createElement('div');
+                fr.className = 'coin-face coin-front'; bk.className = 'coin-face coin-back'; spin.appendChild(fr); spin.appendChild(bk);
+                // faces are the two pictures themselves (set in CSS: Coin1.png front, Coin1back.png reverse).
+                // The coin only appears once BOTH have loaded; if one is missing there is no coin at all, just the loading text.
+                const load = f => new Promise(res => { const im = new Image(); im.onload = () => res(true); im.onerror = () => res(false); im.src = f; });
+                Promise.all([load('Coin1.png'), load('Coin1back.png')]).then(r => { if (r[0] && r[1]) document.querySelector('#busy-overlay .busy-box').classList.add('has-coin'); });
+            }
+            function reveal(label) {
+                buildOnce(); clearTimeout(hideTimer);
+                document.getElementById('busy-label').textContent = label || 'Loading';
+                const o = el(); o.classList.remove('hidden'); shown = true;
+                requestAnimationFrame(() => requestAnimationFrame(() => o.classList.add('on')));
+                clearTimeout(watchdog); watchdog = setTimeout(() => { count = 0; hide(); }, 45000);   // never leave the page locked behind the wash
+            }
+            function hide() {
+                clearTimeout(showTimer); showTimer = null; clearTimeout(watchdog);
+                if (!shown) return;
+                shown = false; const o = el(); o.classList.remove('on');
+                hideTimer = setTimeout(() => { if (!shown) o.classList.add('hidden'); }, 260);
+            }
+            // start() returns a ticket; the overlay only appears if the work is still going after `delay` ms (quick jobs never flash it)
+            function start(label, delay) {
+                const t = { done: false }; count++;
+                if (!shown && !showTimer) showTimer = setTimeout(() => { showTimer = null; if (count > 0) reveal(label); }, delay == null ? 200 : delay);
+                return t;
+            }
+            function end(t) { if (!t || t.done) return; t.done = true; count = Math.max(0, count - 1); if (!count) hide(); }
+            async function run(fn, label, delay) { const t = start(label, delay); try { return await fn(); } finally { end(t); } }
+            window.addEventListener('load', () => setTimeout(buildOnce, 500));   // paint the coin while the page is idle, so the first show is instant
+            return { start, end, run };
+        })();
+
+        // ===== COIN PICTURES (next to index.html): Coin1 = one coin, Coin2 = a stack, Coin3 = several stacks =====
+        // each picture: its file, canvas size (w,h) and where the artwork sits inside it (x,y,cw,ch), so empty margins are cropped away.
+        // All pictures sit in the repository root (no folder), exactly named: Coin1.png, Coin1back.png, Coin2.png, Coin3.png
+        const COIN_FILES = {
+            1: { file: 'Coin1.png', w: 445, h: 445, x: 0, y: 0,   cw: 445, ch: 444 },
+            2: { file: 'Coin2.png', w: 457, h: 457, x: 3, y: 23,  cw: 451, ch: 422 },
+            3: { file: 'Coin3.png', w: 634, h: 634, x: 7, y: 131, cw: 620, ch: 461 }
+        };
+        const coinLevel = p => p >= CONFIG.TIERS.PLATINUM ? 3 : p >= CONFIG.TIERS.GOLD ? 2 : 1;      // up to Silver: Coin1, Gold: Coin2, Platinum: Coin3
+        const coinImg = (lvl, em) => {
+            const c = COIN_FILES[lvl], px = c.w === c.cw ? 0 : c.x / (c.w - c.cw) * 100, py = c.h === c.ch ? 0 : c.y / (c.h - c.ch) * 100;
+            return `<span class="coin-ico" role="img" aria-label="coins" style="height:${em}em;aspect-ratio:${c.cw}/${c.ch};background-image:url(${c.file});background-size:${(c.w / c.cw * 100).toFixed(2)}% ${(c.h / c.ch * 100).toFixed(2)}%;background-position:${px.toFixed(2)}% ${py.toFixed(2)}%"></span>`;
+        };
+        const coinIcon = em => coinImg(1, em || 1);                                // small spots (inside sentences, lists): always the single coin
+        const coinByPoints = (points, em) => { const l = coinLevel(points); return coinImg(l, l === 1 ? em : em * 1.55); };
+        const coinSlot = points => { const l = coinLevel(points); return `<span class="coin-slot" style="font-size:2.3rem">${coinImg(l, l === 1 ? 0.85 : 1.15)}</span>`; };   // fixed-size slot for the rows   // roomy spots: gold and platinum get the bigger pictures
         // ===== ICONS: the svg files sit next to index.html =====
         const tierIcon = (tier, size) => `<img src="${String(tier).toLowerCase()}tier.svg" alt="" class="ps-ico"${size ? ` style="width:${size}em;height:${size}em"` : ''}>`;   // coloured tier icons
         const monoIcon = (name, cls) => `<span class="ps-mono ico-${name}${cls ? ' ' + cls : ''}" aria-hidden="true"></span>`;                              // black icons: take the text colour
@@ -795,10 +849,13 @@
 
         // =====================================================================
         //  CLOUD DATABASE LAYER (Firebase Authentication + Cloud Firestore)
-        //  Everything lives under  orgs/<ORG ID>/...   The only thing kept in localStorage is the organisation ID.
-        //    orgs/<ID>                -> fields: admins, lastResetDate, masterPasscode
-        //    orgs/<ID>/students/<key> -> one document per student
-        //    orgs/<ID>/ledger/<code>  -> one document per coupon code
+        //  Everything lives under  orgs/<ORG ID>/...   Two Firebase logins per organisation:
+        //    <id>@...        (organisation passcode)  READ-ONLY: the student list and the public organisation record
+        //    <id>.admin@...  (password = Master Passcode)  everything: all writes, the admin list and the coupons
+        //    orgs/<ID>                -> field: lastResetDate           (public part, readable by both logins)
+        //    orgs/<ID>/students/<key> -> one document per student       (read: both logins, write: admin login)
+        //    orgs/<ID>/private/admins -> field: admins                  (admin login only; loaded after the Master Passcode succeeds)
+        //    orgs/<ID>/ledger/<code>  -> one document per coupon code   (admin login only)
         // =====================================================================
         // DATABASES. Each entry is one free Firebase project with its own free read/write quota. Organisations can live in any of them:
         // at login the app finds the right one by itself (the one used last time on this device is tried first). To add a database,
@@ -825,101 +882,16 @@
         const ORG_EMAIL_DOMAIN = 'uft.pointsystem-org.com';   // org logins are stored as <orgid>@this-domain (must match what you create in Firebase Authentication)
         const ORG_ID_KEY = 'ps_orgId', ORG_PASS_KEY = 'ps_orgPass', SHARD_KEY = 'ps_orgShard';   // localStorage keys used: saved org login
         const THEME_KEY = 'ps_theme';                      // localStorage: this device's light/dark choice ('dark' or 'light')
-        const MASTER_PASS_KEY = 'ps_masterPass';          // sessionStorage only: cleared the moment the tab/browser closes
-        let orgMasterPasscode = '';                        // this organisation's Master Passcode, cached in memory for the session
+        let orgMasterPasscode = '';                        // the Master Passcode typed THIS session: kept in memory only, never read from the database, never stored anywhere
         const secondaryPasscode = () => orgMasterPasscode.split('').reverse().join('');
 
         let students = [], admins = [], ledgerCache = {}, lastResetDate = 'Never';
         let syncedStudents = {}, syncedLedger = {};       // last known cloud copy (key -> JSON text)
         let shards = [], shardIdx = 0;                    // one {auth, db} per configured database; auth/db below point at the active one
         let fbReady = false, auth = null, db = null, orgId = null, orgReady = false, pendingWrites = 0, unsubs = [];
-
-        // Admin-only data (admin list, master passcode, coupon ledger) is NOT loaded at login any more. Rankings need only the
-        // students, so someone who opens the page just to look at rankings costs far fewer reads. The admin layer is fetched
-        // when Admin+ is pressed, and only APPLIED once the correct Master Passcode has been typed.
-        let adminLayer = { loaded: false, stagedOrg: null, orgApplied: false, orgUnsub: null, ledgerUnsub: null };
-
-        // ---------- loading overlay: white-wash + spinning 3D coin (and bouncing dots) ----------
-        const Busy = (function () {
-            let cur = 0, showT = null, hideT = null, shownAt = 0, minHold = 0, cancelFn = null, built = false;
-            const $ = id => document.getElementById(id);
-            const FONT = "'Segoe UI','Trebuchet MS',Arial,sans-serif";
-            const LOOP = 'M99 102C108 90 118 86 128 86C142 86 150 94 150 102C150 112 142 118 130 118C118 118 108 112 99 102C90 90 80 86 70 86C56 86 50 94 50 102C50 112 56 118 68 118C80 118 90 112 99 102Z';
-            const BALLS = [[100, 66, 34], [71.5, 128, 24.3], [146, 113.5, 15]];           // top, bottom-left, right
-            const LETTERS = 'M44 58V90L52 98H68L76 90V58M94 98V58H124M94 78H117M130 58H168M149 58V98';   // U F T, chamfered like the logo
-            const defs = k => `<defs>
-                <linearGradient id="cRim${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".45" stop-color="#fcc72d"/><stop offset="1" stop-color="#d98e0b"/></linearGradient>
-                <radialGradient id="cField${k}" cx=".34" cy=".28" r=".95"><stop offset="0" stop-color="#ffd84f"/><stop offset=".6" stop-color="#f7b81c"/><stop offset="1" stop-color="#e79d0e"/></radialGradient>
-                <radialGradient id="cBall${k}" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#ffe680"/><stop offset=".55" stop-color="#fbc531"/><stop offset="1" stop-color="#eba10f"/></radialGradient></defs>`;
-            const base = k => defs(k)
-                + '<circle cx="100" cy="100" r="99" fill="url(#cRim' + k + ')"/>'
-                + '<circle cx="100" cy="100" r="98.2" fill="none" stroke="#b8760a" stroke-width="1.6"/>'
-                + '<circle cx="100" cy="100" r="90.5" fill="none" stroke="#a96a08" stroke-width="2" opacity=".55"/>'
-                + '<circle cx="100" cy="100" r="88.6" fill="none" stroke="#fff2a8" stroke-width="1.6" opacity=".85"/>'
-                + '<circle cx="100" cy="100" r="86" fill="url(#cField' + k + ')" stroke="#d99710" stroke-width="1.4"/>'
-                + '<path d="M34 64A72 72 0 0 1 86 28" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".32"/>';
-            // embossed = a dark copy pushed down-right, a light copy pushed up-left, then the gold on top
-            const ballEl = (b, fill, out, sw) => `<circle cx="${b[0]}" cy="${b[1]}" r="${b[2]}" fill="${fill}" stroke="${out}" stroke-width="${sw}"/>`;
-            const markLayer = (dx, dy, ball, loop, out, op) => `<g transform="translate(${dx} ${dy})" opacity="${op}">`
-                + ballEl(BALLS[0], ball, out, 2.4)
-                + `<path d="${LOOP}" fill="none" stroke="${out}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>`
-                + `<path d="${LOOP}" fill="none" stroke="${loop}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`
-                + ballEl(BALLS[1], ball, out, 2.4) + ballEl(BALLS[2], ball, out, 2.4) + '</g>';
-            const gloss = BALLS.map(b => `<ellipse cx="${b[0] - b[2] * .3}" cy="${b[1] - b[2] * .42}" rx="${b[2] * .46}" ry="${b[2] * .24}" fill="#fff" opacity=".3"/>`).join('');
-            const front = () => `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">` + base('f')
-                + markLayer(2.2, 2.8, '#6b3f04', '#6b3f04', '#6b3f04', .5)
-                + markLayer(-1.6, -1.9, '#fff6bf', '#fff6bf', '#fff6bf', .9)
-                + markLayer(0, 0, 'url(#cBallf)', '#fbc531', '#c47c0b', 1) + gloss + '</svg>';
-            const letterEl = (dx, dy, col, w) => `<path transform="translate(${dx} ${dy})" d="${LETTERS}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="miter" stroke-miterlimit="4"/>`;
-            const textEl = (dx, dy, fill, stroke) => `<g transform="translate(${dx} ${dy})" font-family="${FONT}" text-anchor="middle" fill="${fill}" ${stroke ? `stroke="${stroke}" stroke-width=".7" paint-order="stroke"` : ''}>`
-                + '<text x="160" y="125" text-anchor="end" font-size="25" font-weight="800" letter-spacing="1">Group</text>'
-                + '<text x="100" y="149" text-anchor="middle" font-size="15" font-weight="700" letter-spacing=".3">PointSystem\u2122</text></g>';
-            const back = () => `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">` + base('b')
-                + `<g opacity=".5">${letterEl(2.2, 2.8, '#6b3f04', 15)}${textEl(2, 2.6, '#6b3f04')}</g>`
-                + `<g opacity=".9">${letterEl(-1.6, -1.9, '#fff6bf', 15)}${textEl(-1.3, -1.5, '#fff6bf')}</g>`
-                + letterEl(0, 0, '#c47c0b', 15) + letterEl(0, 0, '#fcc72d', 11.5) + textEl(0, 0, '#fcc72d', '#c47c0b') + '</svg>';
-            function build() {
-                if (built) return; built = true;
-                let edges = ''; for (let z = -7; z <= 7; z++) edges += `<div class="pedge" style="transform:translateZ(${z}px)"></div>`;
-                $('busy-coin').innerHTML = edges + `<div class="pface pfront">${front()}</div><div class="pface pback">${back()}</div>`;
-                $('busy-cancel').addEventListener('click', () => { const f = cancelFn; cancelFn = null; hideNow(true); if (f) f(); });
-            }
-            // resolves after the browser has really painted (with a fallback so a background tab can never hang it)
-            const paint = () => new Promise(r => { let d = false; const f = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(() => requestAnimationFrame(f)); setTimeout(f, 120); });
-            function hideNow(instant) {
-                const r = $('busy-overlay'); if (!r) return;
-                clearTimeout(showT); clearTimeout(hideT);
-                if (instant) { r.classList.add('instant'); setTimeout(() => r.classList.remove('instant'), 80); }
-                r.classList.remove('on'); r.setAttribute('aria-hidden', 'true');
-            }
-            // opts: label, delay (ms before it appears; if the work ends first it never shows), minMs (stay up at least this long once shown), onCancel
-            function show(o) {
-                o = o || {}; const t = ++cur;
-                clearTimeout(showT); clearTimeout(hideT);
-                minHold = o.minMs || 0; cancelFn = o.onCancel || null;
-                const go = () => {
-                    if (t !== cur) return;
-                    build();
-                    $('busy-label-text').textContent = o.label || 'Loading';
-                    $('busy-cancel').classList.toggle('hidden', !cancelFn);
-                    const r = $('busy-overlay'); r.classList.add('on'); r.setAttribute('aria-hidden', 'false'); shownAt = Date.now();
-                };
-                if (o.delay) showT = setTimeout(go, o.delay); else go();
-                return t;
-            }
-            function hide(t, o) {
-                if (t !== cur) return;                                   // another job took the overlay over
-                clearTimeout(showT);
-                const r = $('busy-overlay');
-                if (!r || !r.classList.contains('on')) return;
-                const wait = (o && o.instant) ? 0 : Math.max(0, minHold - (Date.now() - shownAt));
-                if (wait) { clearTimeout(hideT); hideT = setTimeout(() => { if (t === cur) hideNow(false); }, wait); }
-                else hideNow(!!(o && o.instant));
-            }
-            return { show, hide, paint };
-        })();
-        const dotsHtml = txt => esc0(txt) + '<span class="bdots"><i></i><i></i><i></i></span>';
-        function esc0(v) { return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+        // Admin lock: an organisation login can only READ the rankings (students + the public part of the organisation record).
+        // Admin data (admin list, coupons) and every write need the admin login, whose password IS the Master Passcode.
+        let adminActive = false, adminUnsubs = [], orgPassMem = '', authQueue = Promise.resolve(), orgPublic = {};
 
         const parseJ = (s, fb) => { try { const v = JSON.parse(s); return v == null ? fb : v; } catch (e) { return fb; } };
         const sKey = id => encodeURIComponent(id).replace(/\./g, '%2E');   // document IDs may not contain / or be . or ..
@@ -932,16 +904,22 @@
             el.style.color = state === 'error' ? '#fca5a5' : '';
         }
         // ops: [{ref, data}] set | [{ref, data, merge:true}] merge | [{ref, del:true}] delete
-        function cloudWrite(ops) {
+        function cloudWrite(ops, onFail) {
             if (!orgReady || !ops.length) return;
+            if (!adminActive) { console.warn('Save skipped: not signed in as admin.'); if (onFail) onFail(); return; }
             for (let i = 0; i < ops.length; i += 400) {
-                const batch = db.batch();
-                ops.slice(i, i + 400).forEach(o => { if (o.del) batch.delete(o.ref); else if (o.merge) batch.set(o.ref, o.data, { merge: true }); else batch.set(o.ref, o.data); });
+                const chunk = ops.slice(i, i + 400), batch = db.batch();
+                chunk.forEach(o => { if (o.del) batch.delete(o.ref); else if (o.merge) batch.set(o.ref, o.data, { merge: true }); else batch.set(o.ref, o.data); });
                 pendingWrites++; setSync('saving');
                 batch.commit()
                     .then(() => { pendingWrites--; setSync(pendingWrites ? 'saving' : 'ok'); })
-                    .catch(e => { pendingWrites--; setSync('error'); console.error('Cloud save failed, save file to prevent data loss.', e); });
+                    .catch(e => { pendingWrites--; setSync('error'); console.error('Cloud save failed, save file to prevent data loss.', e); if (onFail) onFail(chunk); });
             }
+        }
+        // A save that did not reach the cloud must not be remembered as sent: put the "last known cloud copy" back for those
+        // documents, so the next save sends them again (before this, a failed save was silently lost).
+        function rollbackSynced(synced, prev, ops) {
+            (ops || []).forEach(o => { const k = o.ref.id; if (k in prev) synced[k] = prev[k]; else delete synced[k]; });
         }
         const dbSet = (key, val) => { if (orgReady) cloudWrite([{ ref: orgDoc(), data: { [key]: val }, merge: true }]); };
         function pushDiff(coll, cur, synced) {
@@ -950,9 +928,9 @@
             for (const k in synced) if (!(k in cur)) ops.push({ ref: orgDoc().collection(coll).doc(k), del: true });
             return ops;
         }
-        function saveAdmins() { dbSet('admins', JSON.stringify(admins)); }
+        const privDoc = () => orgDoc().collection('private').doc('admins');   // admin list: readable only with the admin login
+        function saveAdmins() { if (orgReady && adminActive) cloudWrite([{ ref: privDoc(), data: { admins: JSON.stringify(admins) }, merge: true }]); }
         window.addEventListener('beforeunload', e => { if (pendingWrites > 0) { e.preventDefault(); e.returnValue = ''; } });
-        window.addEventListener('pagehide', () => { try { sessionStorage.removeItem(MASTER_PASS_KEY); } catch (e) {} });
 
         function initFirebase() {
             try {
@@ -1017,12 +995,19 @@
         }
         function onOrgRemote(snap) {
             if (snap.metadata.hasPendingWrites) return;
-            const v = snap.data() || {};
-            const a = parseJ(v.admins, []); if (Array.isArray(a) && JSON.stringify(a) !== JSON.stringify(admins)) admins = a;
-            if (typeof v.admins === 'string' && Array.isArray(a)) kickDeletedAdmin();   // an admin deleted on any device is signed out here at once
+            const v = snap.data() || {}; orgPublic = v;
             const d = v.lastResetDate || 'Never'; if (d !== lastResetDate) { lastResetDate = d; updateLastReset(); }
-            const mp = (v.masterPasscode || '').toString();
-            if (mp !== orgMasterPasscode) { orgMasterPasscode = mp; try { sessionStorage.setItem(MASTER_PASS_KEY, orgMasterPasscode); } catch (e) {} }
+        }
+        function refreshAdminLists() {                       // the admin list changed on another device: redraw lists that are on screen
+            const shown = id => { const e = document.getElementById(id); return !!e && !e.classList.contains('hidden'); };
+            if (shown('admin-login-page') && !guestPending) adminLoginLiveSearch();
+            if (shown('admin-profiles-page') && activeAdminKey === null) adminProfilesLiveSearch();
+        }
+        function onPrivateRemote(snap) {
+            if (snap.metadata.hasPendingWrites || !snap.exists) return;
+            const a = parseJ((snap.data() || {}).admins, []);
+            if (!Array.isArray(a) || JSON.stringify(a) === JSON.stringify(admins)) return;
+            admins = a; kickDeletedAdmin(); refreshAdminLists();
         }
 
         // ---- organisation login ----
@@ -1058,7 +1043,8 @@
                 try { first = await attachOrgListeners(); }
                 catch (e) { unsubs.forEach(u => { try { u(); } catch (_) {} }); unsubs = []; await auth.signOut(); orgId = null; throw { code: e && e.code === 'permission-denied' ? 'ps/inactive' : 'auth/network-request-failed' }; }
                 localStorage.setItem(ORG_PASS_KEY, pass); localStorage.setItem(SHARD_KEY, String(shardIdx));
-                startOrg(mapFromSnap(first.students));
+                orgPassMem = pass;
+                startOrg(first.org.data() || {}, mapFromSnap(first.students));
             } catch (e) {
                 const c = (e && e.code) || '';
                 if (c !== 'auth/network-request-failed' && c !== 'auth/too-many-requests') localStorage.removeItem(ORG_PASS_KEY);   // a saved passcode that no longer works is forgotten
@@ -1069,25 +1055,29 @@
                 document.getElementById('org-pass-input').select();
             } finally { btn.disabled = false; document.getElementById('org-login-btn-label').textContent = 'Login'; }
         }
-        // Opens the live listener for the STUDENTS only (that is all the Rankings page needs). Resolves with its first (server)
-        // snapshot; afterwards each change on any device reaches this one as the changed documents only.
-        // Admin data (admin list, master passcode, ledger) is loaded later, see checkAdminGate().
+        // Opens the live listeners of the READ-ONLY part: the student list and the public organisation record. Resolves with
+        // their first (server) snapshots; afterwards each change on any device arrives as the changed documents only.
+        // Coupons and the admin list are NOT loaded here: they are loaded after the Master Passcode succeeds (attachAdminListeners).
         function attachOrgListeners() {
             return new Promise((resolve, reject) => {
-                let phase = 'loading';
+                const first = {}; let phase = 'loading';
                 const timer = setTimeout(() => fail({ code: 'unavailable' }), 20000);
                 const fail = e => { if (phase !== 'loading') return; phase = 'failed'; clearTimeout(timer); reject(e || {}); };
-                unsubs = [orgDoc().collection('students').onSnapshot({ includeMetadataChanges: true }, snap => {
-                    if (phase === 'live') return onStudentsRemote(snap);
+                const wire = (name, ref, live) => ref.onSnapshot({ includeMetadataChanges: true }, snap => {
+                    if (phase === 'live') return live(snap);
                     if (phase !== 'loading' || snap.metadata.fromCache) return;
-                    phase = 'live'; clearTimeout(timer); resolve({ students: snap });
-                }, fail)];
+                    first[name] = snap;
+                    if (first.students && first.org) { phase = 'live'; clearTimeout(timer); resolve(first); }
+                }, fail);
+                unsubs = [wire('students', orgDoc().collection('students'), onStudentsRemote),
+                          wire('org', orgDoc(), onOrgRemote)];
             });
         }
-        function startOrg(sMap) {
+        function startOrg(v, sMap) {
             syncedStudents = sMap;
             students = sortStudents(Object.values(sMap).map(t => parseJ(t, null)).filter(Boolean));
-            admins = []; syncedLedger = {}; ledgerCache = {}; lastResetDate = 'Never'; orgMasterPasscode = '';   // admin data arrives only after the Master Passcode
+            admins = []; syncedLedger = {}; ledgerCache = {}; orgPublic = v; orgMasterPasscode = '';
+            lastResetDate = v.lastResetDate || 'Never';
             orgReady = true;
             localStorage.setItem(ORG_ID_KEY, orgId);
             document.getElementById('org-pass-input').value = '';
@@ -1098,14 +1088,12 @@
             document.getElementById('org-exit-btn').classList.remove('hidden');
             setSync('ok');
             applyTheme(); updateLastReset(); renderLeaderboard(); showPage('user-page');
-            Coupons.sweep();
         }
         function orgLogout() {
             unsubs.forEach(u => { try { u(); } catch (e) {} }); unsubs = [];
-            resetAdminLayer();
             orgReady = false; orgId = null;
             students = []; admins = []; ledgerCache = {}; syncedStudents = {}; syncedLedger = {}; lastResetDate = 'Never'; activeID = null;
-            orgMasterPasscode = ''; try { sessionStorage.removeItem(MASTER_PASS_KEY); } catch (e) {}
+            orgPassMem = ''; profileTok++;
             document.getElementById('org-badge').classList.add('hidden');
             document.getElementById('org-exit-btn').classList.add('hidden');
             closeScan();
@@ -1122,10 +1110,61 @@
             setTimeout(() => document.getElementById(document.getElementById('org-id-input').value ? 'org-pass-input' : 'org-id-input').focus(), 50);
         }
 
+        // ---- admin session: the Master Passcode is the password of the organisation's admin login ----
+        const orgEmailFor = id => id.toLowerCase() + '@' + ORG_EMAIL_DOMAIN, adminEmailFor = id => id.toLowerCase() + '.admin@' + ORG_EMAIL_DOMAIN;
+        function queueAuth(fn) { const p = authQueue.then(fn, fn); authQueue = p.catch(() => {}); return p; }   // sign-ins/outs run one after another
+        async function enterAdminSession(pass) {
+            await queueAuth(() => auth.signInWithEmailAndPassword(adminEmailFor(orgId), pass));   // rejects when the Master Passcode is wrong
+            adminActive = true; orgMasterPasscode = pass;
+            try { await attachAdminListeners(); }
+            catch (e) { endAdminSession(); throw e; }
+        }
+        // Loads the admin list and the coupon ledger (first snapshots = the load), then keeps them live while the session lasts.
+        function attachAdminListeners() {
+            return new Promise((resolve, reject) => {
+                const first = {}; let phase = 'loading';
+                const timer = setTimeout(() => fail({ code: 'unavailable' }), 20000);
+                const fail = e => { if (phase !== 'loading') return; phase = 'failed'; clearTimeout(timer); reject(e || {}); };
+                const wire = (name, ref, live) => ref.onSnapshot({ includeMetadataChanges: true }, snap => {
+                    if (phase === 'live') return live(snap);
+                    if (phase !== 'loading' || snap.metadata.fromCache) return;
+                    first[name] = snap;
+                    if (first.priv && first.ledger) { phase = 'live'; clearTimeout(timer); adminLoaded(first); resolve(); }
+                }, fail);
+                adminUnsubs = [wire('priv', privDoc(), onPrivateRemote), wire('ledger', orgDoc().collection('ledger'), onLedgerRemote)];
+            });
+        }
+        function adminLoaded(first) {
+            let list = null;
+            if (first.priv.exists) list = parseJ((first.priv.data() || {}).admins, []);
+            else if (typeof orgPublic.admins === 'string') {
+                // one-time move from the old layout, where the admin list and the Master Passcode sat in the main record that every login can read
+                list = parseJ(orgPublic.admins, []);
+                cloudWrite([{ ref: privDoc(), data: { admins: orgPublic.admins }, merge: true },
+                            { ref: orgDoc(), data: { admins: firebase.firestore.FieldValue.delete(), masterPasscode: firebase.firestore.FieldValue.delete() }, merge: true }]);
+            }
+            admins = Array.isArray(list) ? list : [];
+            syncedLedger = mapFromSnap(first.ledger); ledgerCache = {};
+            for (const c in syncedLedger) { const r = parseJ(syncedLedger[c], null); if (r) ledgerCache[c] = r; }
+            Coupons.sweep();
+        }
+        function endAdminSession() {
+            adminUnsubs.forEach(u => { try { u(); } catch (e) {} }); adminUnsubs = [];
+            const was = adminActive; adminActive = false;
+            admins = []; ledgerCache = {}; syncedLedger = {}; orgMasterPasscode = '';        // admin data does not stay in memory after sign-out
+            if (!was) return;
+            // back to the read-only organisation login, once unsent saves (made with admin rights) have been delivered
+            queueAuth(async () => {
+                await Promise.race([db.waitForPendingWrites(), new Promise(r => setTimeout(r, 8000))]).catch(() => {});
+                if (adminActive || !orgReady) return;
+                try { await auth.signInWithEmailAndPassword(orgEmailFor(orgId), orgPassMem); } catch (e) { console.warn('Could not return to the read-only login.', e); }
+            });
+        }
+
         // ---- backup: export everything of this organisation to a file on this device, and load it back ----
         function exportAllData() {
             if (guestBlocked('export data')) return;
-            if (!orgReady) return;
+            if (!orgReady || !adminActive) return;
             const data = { app: 'PointSystem', format: 1, orgId, exportedAt: new Date().toISOString(),
                 students, admins, ledger: ledgerCache, lastResetDate };
             const p = n => String(n).padStart(2, '0'), d = new Date();
@@ -1138,12 +1177,12 @@
         }
         function loadAllData() {
             if (guestBlocked('load data')) return;
-            if (!orgReady) return;
+            if (!orgReady || !adminActive) return;
             document.getElementById('load-file-input').click();
         }
         function onLoadFile(ev) {
             const f = ev.target.files[0]; ev.target.value = '';
-            if (!f || !orgReady) return;
+            if (!f || !orgReady || !adminActive) return;
             const r = new FileReader();
             r.onload = () => {
                 let d; try { d = JSON.parse(r.result); } catch (e) { return alert('This file is not a valid backup.'); }
@@ -1364,9 +1403,10 @@
         const loadLedger = () => ledgerCache;
         const saveLedger = l => {
             ledgerCache = l;
-            if (!orgReady) return;
+            if (!orgReady || !adminActive) return;
             const cur = {}; for (const c in l) cur[c] = JSON.stringify(l[c]);
-            const u = pushDiff('ledger', cur, syncedLedger); syncedLedger = cur; cloudWrite(u);
+            const prev = syncedLedger, u = pushDiff('ledger', cur, prev); syncedLedger = cur;
+            cloudWrite(u, ops => rollbackSynced(syncedLedger, prev, ops || u));
         };
         const clean = (v, n) => v.toLowerCase().replace(/[^a-z]/g, '').padEnd(n, 'x').slice(0, n);
         const stamp = ms => { const d = new Date(ms); return `${pad(d.getDate(),2)}/${pad(d.getMonth()+1,2)}/${d.getFullYear()} ${pad(d.getHours(),2)}:${pad(d.getMinutes(),2)}`; };
@@ -1516,7 +1556,7 @@
 
         // Wipe codes older than RULES.validDays; refund the points of any that were never used
         function sweep() {
-            if (!orgReady || !adminLayer.loaded) return 0;              // the ledger is only loaded for admins
+            if (!orgReady || !adminActive) return 0;
             const ledger = loadLedger(), now = Date.now();
             let changed = false, refunded = 0;
             for (const c in ledger) {
@@ -1718,7 +1758,7 @@
 
         function setRedeemSub() {
             const s = rdStudent();
-            document.getElementById('redeem-sub').innerHTML = s ? `${esc(s.id)} · ${s.points} 🪙 · ${getTierTextOnly(s.points).replace(/^- /, '')}` : '';
+            document.getElementById('redeem-sub').innerHTML = s ? `${esc(s.id)} · ${s.points} ${coinIcon()} · ${getTierTextOnly(s.points).replace(/^- /, '')}` : '';
         }
 
         function openRedeem() {
@@ -1833,22 +1873,22 @@
             let h = `<button onclick="renderRedeemTiers()" class="${BTN_GHOST}">← Back <span class="opacity-60 kbd-hint">(←)</span></button>
                 <h4 class="mt-4 text-lg font-black text-maroon dark:text-amber-500">${esc(b.l)} <span class="font-mono text-sm text-blue-700 dark:text-blue-400">${id}</span></h4>
                 <p class="text-xs text-stone-500 dark:text-stone-400">${esc(b.d)}</p>
-                <p class="text-xs font-bold text-blue-700 dark:text-blue-400 mb-3">${fixed ? `This benefit has no choices: all ${usable} options are compulsory · ${unit * usable} 🪙 in total.` : `Pick at least 1 and up to ${usable} option${usable > 1 ? 's' : ''} · ${unit} 🪙 each (max ${unit * usable} 🪙).`}</p>
+                <p class="text-xs font-bold text-blue-700 dark:text-blue-400 mb-3">${fixed ? `This benefit has no choices: all ${usable} options are compulsory · ${unit * usable} ${coinIcon()} in total.` : `Pick at least 1 and up to ${usable} option${usable > 1 ? 's' : ''} · ${unit} ${coinIcon()} each (max ${unit * usable} ${coinIcon()}).`}</p>
                 ${usedSet.size ? '<p class="text-xs font-bold text-red-600 dark:text-red-400 mb-3">Greyed "Used" options were already redeemed this month. They return after the next monthly reset.</p>' : ''}
                 <table class="w-full text-left text-sm border-collapse"><thead><tr class="text-[10px] uppercase tracking-widest text-stone-500 dark:text-stone-400"><th class="p-2 w-10"></th><th class="p-2">Option</th><th class="p-2 text-right">Cost</th></tr></thead><tbody>`;
             labels.forEach((lab, i) => {
                 const off = i >= usable, spent = usedSet.has(i), lock = fixed || off || spent;   // greyed out: not offered, compulsory, or already used this month
                 h += `<tr ${lock ? '' : `onclick="togglePerk(${i})"`} class="${lock ? '' : 'rd-nav cursor-pointer hover:bg-blue-100 dark:hover:bg-blue-900/40'} ${off || spent ? 'opacity-40' : ''} border-t border-orange-200 dark:border-stone-700">
                     <td class="p-2"><input type="checkbox" ${RD.picked.has(i) ? 'checked' : ''} ${lock ? 'disabled' : ''} class="pointer-events-none w-4 h-4"></td>
-                    <td class="p-2 font-bold">${esc(lab)}</td><td class="p-2 text-right font-black">${off ? '—' : spent ? 'Used' : unit + ' 🪙'}</td></tr>`;
+                    <td class="p-2 font-bold">${esc(lab)}</td><td class="p-2 text-right font-black">${off ? '—' : spent ? 'Used' : unit + ' ' + coinIcon()}</td></tr>`;
             });
             h += `</tbody></table>
                 <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
                     ${fixed ? '<span></span>' : `<button onclick="toggleAllPerks()" class="${BTN_GHOST}">${n === avail ? 'Clear all' : 'Select all'}</button>`}
-                    <p class="text-sm font-black">${n} selected · Cost <span class="text-red-600 dark:text-red-400">${cost}</span> 🪙 · Balance after <span class="${after < 0 ? 'text-red-600 dark:text-red-400' : ''}">${after}</span> 🪙</p>
+                    <p class="text-sm font-black">${n} selected · Cost <span class="text-red-600 dark:text-red-400">${cost}</span> ${coinIcon()} · Balance after <span class="${after < 0 ? 'text-red-600 dark:text-red-400' : ''}">${after}</span> ${coinIcon()}</p>
                 </div>
                 <p id="redeem-err" class="mt-3 min-h-[1.25rem] text-sm font-bold text-red-600 dark:text-red-400">${n && after < 0 ? 'Not enough points for this selection.' : ''}</p>
-                <button onclick="confirmRedeem()" ${ok ? '' : 'disabled'} class="rd-nav mt-2 w-full py-3 rounded-xl bg-blue-700 hover:bg-blue-600 text-white font-black uppercase tracking-widest border-b-4 border-blue-900 shadow-lg ${ok ? '' : 'opacity-40 cursor-not-allowed'}"><img src="redeembutton.svg" alt="" class="ps-ico"> Redeem for ${cost} 🪙</button>`;
+                <button onclick="confirmRedeem()" ${ok ? '' : 'disabled'} class="rd-nav mt-2 w-full py-3 rounded-xl bg-blue-700 hover:bg-blue-600 text-white font-black uppercase tracking-widest border-b-4 border-blue-900 shadow-lg ${ok ? '' : 'opacity-40 cursor-not-allowed'}"><img src="redeembutton.svg" alt="" class="ps-ico"> Redeem for ${cost} ${coinIcon()}</button>`;
             rdBody().innerHTML = h; rdReady();
         }
 
@@ -1859,7 +1899,7 @@
             RD.last = r;   // used by the QR code button
             rdBody().innerHTML = `<div class="text-center">
                 <p class="text-green-700 dark:text-green-400 font-black uppercase tracking-widest mb-1">Coupon issued</p>
-                <p class="text-xs text-stone-500 dark:text-stone-400 mb-3">${esc(r.benefit)} · ID ${esc(r.req)} · ${r.cost} 🪙 paid · balance ${r.balance} 🪙</p>
+                <p class="text-xs text-stone-500 dark:text-stone-400 mb-3">${esc(r.benefit)} · ID ${esc(r.req)} · ${r.cost} ${coinIcon()} paid · balance ${r.balance} ${coinIcon()}</p>
                 <div id="redeem-code" class="break-all select-all font-mono text-lg font-black bg-stone-100 dark:bg-stone-800 text-maroon dark:text-amber-400 p-4 rounded-2xl border-2 border-amber-300 dark:border-stone-600">${esc(r.code)}</div>
                 <ul class="mt-3 text-sm font-bold text-left list-disc pl-6">${r.perks.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
                 <p class="mt-3 text-xs text-stone-500 dark:text-stone-400">Valid until ${esc(r.info.expires)}. After that the code is wiped and unused points are refunded.</p>
@@ -2046,14 +2086,14 @@
                 <p class="mt-3 text-xs font-black uppercase tracking-widest text-stone-500 dark:text-stone-400">Benefit</p>
                 <p class="font-black">${REDEEM_TIER_ICON[r.tier] || ''} ${esc(r.benefit)} <span class="font-mono text-sm text-blue-700 dark:text-blue-400">${esc(r.req)}</span></p>
                 <ul class="mt-1 text-sm font-bold list-disc pl-6">${r.perks.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
-                <p class="mt-3 text-xs text-stone-500 dark:text-stone-400">Issued ${esc(r.issued)} by ${esc(r.issuer)} · ${r.cost} 🪙 paid</p>`;
+                <p class="mt-3 text-xs text-stone-500 dark:text-stone-400">Issued ${esc(r.issued)} by ${esc(r.issuer)} · ${r.cost} ${coinIcon()} paid</p>`;
             document.getElementById('rec-success-modal').classList.remove('hidden');
             setTimeout(() => document.getElementById('rec-ok').focus(), 120);   // after the Enter key has fully finished
         }
 
         // --- ReC SCAN: camera (or image upload) -> text goes into the box; Validate/Enter is still up to the user.
         // Everything is decoded locally in the browser: camera frames and uploaded images are never sent anywhere. ---
-        const SCAN = { busy: null, token: 0, fileTok: 0, stream: null, timer: null, detP: null, jsqrP: null, canvas: null };
+        const SCAN = { token: 0, fileTok: 0, stream: null, timer: null, detP: null, jsqrP: null, canvas: null };
         const scanEl = id => document.getElementById(id);
         const scanOpen = () => !scanEl('scan-modal').classList.contains('hidden');
         function scanMsg(msg) {                                   // camera window if it is showing, otherwise the ReC error line
@@ -2129,7 +2169,6 @@
                 stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
             } catch (e) {
                 if (tok !== SCAN.token) return;
-                scanBusyOff();
                 const n = e && e.name;
                 if (n === 'NotAllowedError' || n === 'SecurityError') scanMsg('Camera access is blocked. Allow it in your browser, or upload an image of the QR code.');
                 else if (n === 'NotFoundError' || n === 'DevicesNotFoundError' || n === 'OverconstrainedError') { scanMsg('No camera found. Choose an image of the QR code instead.'); pickScanFile(); }
@@ -2142,11 +2181,9 @@
             v.muted = true; v.setAttribute('playsinline', ''); v.srcObject = stream;
             try { await v.play(); } catch (e) {}
             if (tok !== SCAN.token) return;
-            scanBusyOff();
             scanMsg('Point the camera at the coupon QR code.');
             scanTick(tok);
         }
-        function scanBusyOff() { if (SCAN.busy) { Busy.hide(SCAN.busy, { instant: true }); SCAN.busy = null; } }
         function startScan() {
             if (scanOpen() || scanEl('rec-modal').classList.contains('hidden')) return;
             const tok = ++SCAN.token;
@@ -2154,12 +2191,11 @@
             scanEl('rec-error').textContent = '';
             if (!(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function')) { pickScanFile(); return; }   // no camera API: go straight to the files app
             scanEl('scan-status').innerHTML = dotsHtml('Starting camera');
-            SCAN.busy = Busy.show({ label: 'Loading', delay: 1500, onCancel: closeScan });   // only appears if the camera is slow to start
             scanEl('scan-modal').classList.remove('hidden');
             startCamera(tok);
         }
         function closeScan() {
-            SCAN.token++; SCAN.fileTok++; clearTimeout(SCAN.timer); SCAN.timer = null; scanBusyOff();
+            SCAN.token++; SCAN.fileTok++; clearTimeout(SCAN.timer); SCAN.timer = null;
             if (SCAN.stream) { SCAN.stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); SCAN.stream = null; }
             const v = scanEl('scan-video');
             if (v) { try { v.pause(); } catch (e) {} v.srcObject = null; }
@@ -2200,16 +2236,15 @@
             const file = input.files && input.files[0];
             input.value = '';                                     // lets the same file be picked again
             if (!file) return;
-            const ft = ++SCAN.fileTok;
-            if (scanOpen()) scanEl('scan-status').innerHTML = dotsHtml('Reading image'); else scanEl('rec-error').textContent = '';
-            const busy = Busy.show({ label: 'Reading', delay: 450, onCancel: () => { SCAN.fileTok++; } });   // only appears if reading the image takes a while
+            const ft = ++SCAN.fileTok, busy = Busy.start('Reading', 300);   // the coin shows only if reading the picture takes a while
+            if (scanOpen()) scanMsg('Reading image…'); else scanEl('rec-error').textContent = '';
             try {
                 const text = await decodeImageFile(file);
                 if (ft !== SCAN.fileTok) return;                  // window closed meanwhile
                 if (!text) return scanMsg('No QR code found in that image. Try a sharper, well-lit picture.');
                 scanDone(text);
             } catch (e) { if (ft === SCAN.fileTok) scanMsg((e && e.message) || 'Could not read that image.'); }
-            finally { Busy.hide(busy, { instant: true }); }
+            finally { Busy.end(busy); }
         }
 
         // --- THEME & INIT ---
@@ -2308,10 +2343,7 @@
                 const cls = on ? 'bg-maroon text-white border-amber-500 shadow-inner'
                                : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border-stone-300 dark:border-stone-700 hover:border-amber-500';
                 return '<button type="button" data-mode="' + m + '" aria-pressed="' + on + '" onclick="settingsPickTheme(\'' + m + '\')" class="flex flex-col items-center justify-center gap-1 min-h-[4.25rem] px-1 py-3 rounded-xl border-2 font-black uppercase tracking-wider text-[11px] sm:text-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ' + cls + '">'
-                     + (m === 'system'   // the System icon is coloured: a plain image. Light and Dark are black icons that follow the text colour
-                         ? '<img src="systemmodeicon.svg" alt="" aria-hidden="true" style="width:1.6rem;height:1.6rem;object-fit:contain">'
-                         : '<span class="ps-mono ico-' + icon + '" style="width:1.6rem;height:1.6rem" aria-hidden="true"></span>')
-                     + '<span>' + label + '</span></button>';
+                     + '<span class="ps-mono ico-' + icon + '" style="width:1.6rem;height:1.6rem" aria-hidden="true"></span><span>' + label + '</span></button>';
             }).join('');
             const note = themeMode === 'system' ? 'Following your device: currently ' + (isDarkMode ? 'dark' : 'light') + '.' : '&nbsp;';
             // each document is a PDF that opens in a new tab, so nothing here touches the sign-in or the open session
@@ -2322,7 +2354,7 @@
                     : '<button type="button" onclick="settingsPdfMissing()" class="' + row + '">' + inner + '</button>';
             };
             const manualRow = isRegisteredAdmin()
-                ? pdfRow('manual', 'Help and FAQ Manual', '<span class="w-8 h-8 shrink-0 rounded-full bg-maroon text-amber-300 flex items-center justify-center text-base font-black">?</span>') : '';
+                ? pdfRow('manual', 'Admin Operating Manual', '<span class="w-8 h-8 shrink-0 rounded-full bg-maroon text-amber-300 flex items-center justify-center text-base font-black">?</span>') : '';
             body.innerHTML =
                 '<p class="text-[11px] font-black uppercase tracking-widest text-stone-500 dark:text-stone-400 mb-2">Appearance</p>'
               + '<div class="grid grid-cols-3 gap-2" role="group" aria-label="Theme">' + themeBtns + '</div>'
@@ -2333,14 +2365,15 @@
         }
 
         function updateLastReset() {
-            const dateStr = adminLayer.loaded ? (lastResetDate || 'Never') : '—';   // lives with the admin data, which is not loaded for plain rankings
+            const dateStr = lastResetDate || 'Never';
             document.getElementById('last-reset-display').innerText = dateStr;
         }
 
         function save() {
-            if (orgReady) {
+            if (orgReady && adminActive) {
                 const cur = {}; students.forEach(s => { cur[sKey(s.id)] = JSON.stringify(s); });
-                const u = pushDiff('students', cur, syncedStudents); syncedStudents = cur; cloudWrite(u);
+                const prev = syncedStudents, u = pushDiff('students', cur, prev); syncedStudents = cur;
+                cloudWrite(u, ops => rollbackSynced(syncedStudents, prev, ops || u));
             }
             renderLeaderboard();
         }
@@ -2383,81 +2416,26 @@
         }
 
         
-		// ---- admin layer: loaded only when Admin+ is pressed, applied only after the correct Master Passcode ----
-		function resetAdminLayer() {
-		    try { if (adminLayer.orgUnsub) adminLayer.orgUnsub(); } catch (e) {}
-		    try { if (adminLayer.ledgerUnsub) adminLayer.ledgerUnsub(); } catch (e) {}
-		    adminLayer = { loaded: false, stagedOrg: null, orgApplied: false, orgUnsub: null, ledgerUnsub: null };
-		    admins = []; ledgerCache = {}; syncedLedger = {}; lastResetDate = 'Never'; orgMasterPasscode = '';
-		    try { sessionStorage.removeItem(MASTER_PASS_KEY); } catch (e) {}
-		    updateLastReset();
-		}
-		// Reads the organisation document (1 read) and HOLDS it, unapplied: nothing from it is used until the passcode matches.
-		function stageOrgDoc() {
-		    return new Promise((resolve, reject) => {
-		        let done = false;
-		        const timer = setTimeout(() => fail({ code: 'unavailable' }), 20000);
-		        const fail = e => { if (done) return; done = true; clearTimeout(timer); try { if (adminLayer.orgUnsub) adminLayer.orgUnsub(); } catch (_) {} adminLayer.orgUnsub = null; reject(e || {}); };
-		        adminLayer.orgUnsub = orgDoc().onSnapshot({ includeMetadataChanges: true }, snap => {
-		            if (!done) { if (snap.metadata.fromCache) return; done = true; clearTimeout(timer); adminLayer.stagedOrg = snap; return resolve(snap); }
-		            if (adminLayer.orgApplied) onOrgRemote(snap); else adminLayer.stagedOrg = snap;   // keep the newest copy until the passcode is accepted
-		        }, fail);
-		    });
-		}
-		function applyStagedOrg() {
-		    const v = (adminLayer.stagedOrg && adminLayer.stagedOrg.data()) || {};
-		    const a = parseJ(v.admins, []); admins = Array.isArray(a) ? a : [];
-		    lastResetDate = v.lastResetDate || 'Never';
-		    orgMasterPasscode = (v.masterPasscode || '').toString();
-		    try { sessionStorage.setItem(MASTER_PASS_KEY, orgMasterPasscode); } catch (e) {}
-		    adminLayer.orgApplied = true;
-		}
-		// Coupon ledger: loaded once, then kept live. Only after the passcode was accepted.
-		function loadLedgerLayer() {
-		    return new Promise((resolve, reject) => {
-		        let phase = 'loading';
-		        const timer = setTimeout(() => fail({ code: 'unavailable' }), 20000);
-		        const fail = e => { if (phase !== 'loading') return; phase = 'failed'; clearTimeout(timer); reject(e || {}); };
-		        adminLayer.ledgerUnsub = orgDoc().collection('ledger').onSnapshot({ includeMetadataChanges: true }, snap => {
-		            if (phase === 'live') return onLedgerRemote(snap);
-		            if (phase !== 'loading' || snap.metadata.fromCache) return;
-		            phase = 'live'; clearTimeout(timer);
-		            const v = mapFromSnap(snap); syncedLedger = v; ledgerCache = {};
-		            for (const c in v) { const r = parseJ(v[c], null); if (r) ledgerCache[c] = r; }
-		            resolve();
-		        }, fail);
-		    });
-		}
-		const adminNetMsg = e => (e && e.code === 'permission-denied') ? 'Access to the admin area was refused. Contact the owner.' : 'Could not reach the server. Check your internet connection and try again.';
-		let gateBusy = false;
+		let adminGateBusy = false;
 		async function checkAdminGate() {
-		    if (gateBusy || !orgReady) return;
-		    gateBusy = true;
-		    try {
-		        // 1) fetch (but do not use) the organisation document, to be able to check the passcode
-		        if (!adminLayer.orgApplied && !adminLayer.stagedOrg) {
-		            const t = Busy.show({ label: 'Loading' });
-		            try { await Busy.paint(); await stageOrgDoc(); }
-		            catch (e) { Busy.hide(t, { instant: true }); await Busy.paint(); resetAdminLayer(); alert(adminNetMsg(e)); return; }
-		            Busy.hide(t, { instant: true }); await Busy.paint();     // the overlay must be gone before the blocking passcode box opens
-		        }
-		        const master = adminLayer.orgApplied ? orgMasterPasscode : (((adminLayer.stagedOrg.data() || {}).masterPasscode) || '').toString();
-		        if (!master) { if (!adminLayer.loaded) resetAdminLayer(); alert("This organisation has no Master Passcode set up yet. Contact the owner."); return; }
-		        const gatePass = prompt("Enter Master Access Password:");
-		        if (gatePass === master) {
-		            // 2) correct passcode: only now the admin list and the coupon ledger are loaded and used
-		            if (!adminLayer.loaded) {
-		                const t = Busy.show({ label: 'Loading' });
-		                try { await Busy.paint(); applyStagedOrg(); await loadLedgerLayer(); adminLayer.loaded = true; updateLastReset(); Coupons.sweep(); }
-		                catch (e) { Busy.hide(t, { instant: true }); resetAdminLayer(); alert(adminNetMsg(e)); return; }
-		                Busy.hide(t);
-		            }
-		            showPage('admin-login-page');
-		        } else {
-		            if (!adminLayer.loaded) resetAdminLayer();               // wrong or cancelled: drop what was fetched, stop listening
-		            if (gatePass !== null) alert("Incorrect Master Password.");
-		        }
-		    } finally { gateBusy = false; }
+		    if (!orgReady || adminGateBusy) return;
+		    const pass = prompt("Enter Master Access Password:");
+		    if (pass === null) return;
+		    if (!pass) { alert("Incorrect Master Password."); return; }
+		    adminGateBusy = true;
+		    const busy = Busy.start('Checking', 200);
+		    let problem = '';
+		    try { await enterAdminSession(pass); }
+		    catch (e) {
+		        const c = (e && e.code) || '';
+		        problem = (c === 'auth/network-request-failed' || c === 'unavailable') ? 'No internet connection.'
+		            : c === 'auth/too-many-requests' ? 'Too many attempts. Wait a few minutes and try again.'
+		            : c === 'permission-denied' ? 'Admin access is not set up for this organisation yet. Contact the owner.'
+		            : 'Incorrect Master Password.';
+		    }
+		    Busy.end(busy); adminGateBusy = false;
+		    if (problem) return alert(problem);
+		    showPage('admin-login-page');
 		}
 
 		let guestPending = false;   // true once guest mode has been triggered once (hides Year/Passcode)
@@ -2876,7 +2854,7 @@
 
         function monthlyReset() {
             if (guestBlocked('trigger a Monthly Reset')) return;
-		    if(!confirm("Reset month?")) return;
+		    if(!adminActive || !confirm(`Reset the month for all ${students.length} students? Every score is reset by tier. This cannot be undone.`)) return;
 
 		    students.forEach(s => {
 		        const newPts = monthlyResetTarget(s.points);
@@ -2897,9 +2875,10 @@
 		            s.history = s.history.filter((h, i) => i >= keepFrom || h.reason === "Account Created");
 		        }
 		    });
-		    lastResetDate = getFormattedDate(); dbSet('lastResetDate', lastResetDate);
+		    lastResetDate = getFormattedDate();
 		    updateLastReset();
 		    save();
+		    dbSet('lastResetDate', lastResetDate);   // after the scores, so the date never runs ahead of them
 		    activeID ? updatePanel() : adminLiveSearch();
 		}
 
@@ -2932,7 +2911,7 @@
             matches.slice(0, 15).forEach((s) => {
                 const btn = document.createElement('button');
                 btn.className = "admin-result-btn w-full p-4 bg-white dark:bg-stone-800 border-2 border-orange-100 dark:border-stone-700 rounded-xl hover:border-amber-500 text-left transition flex justify-between items-center";
-                btn.innerHTML = `<span class="font-black text-lg text-maroon dark:text-amber-400">${esc(s.id)}</span> <span class="font-bold text-stone-500 bg-stone-100 dark:bg-stone-900 px-3 py-1 rounded-full">${s.points} 🪙</span>`;
+                btn.innerHTML = `<span class="font-black text-lg text-maroon dark:text-amber-400">${esc(s.id)}</span> <span class="font-bold text-stone-500 bg-stone-100 dark:bg-stone-900 px-3 py-1 rounded-full">${s.points} ${coinIcon()}</span>`;
                 btn.onclick = () => selectStudent(s.id);
                 resultsDiv.appendChild(btn);
             });
@@ -3004,6 +2983,7 @@
             if(!s) return;
             document.getElementById('active-id-display').innerText = s.id;
             document.getElementById('active-points').innerText = s.points;
+                document.getElementById('active-coin').innerHTML = coinByPoints(s.points, 0.8);
         }
 
         function addPts(n, reason) {
@@ -3219,16 +3199,16 @@
 		        const tierBadge = getTierBadge(s.points);
 		    
 		        return `
-		            <button class="front-result-btn w-full flex items-center justify-between p-4 bg-white dark:bg-stone-800 hover:bg-orange-50 dark:hover:bg-stone-700 transition rounded-2xl mb-2 border-2 border-transparent focus:outline-none shrink-0" data-id="${esc(s.id)}" onclick="openProfileModal(this.dataset.id)">
-		                <div class="flex items-center gap-4">
-		                    <div class="bg-amber-500 text-stone-900 font-black text-xl rounded-full h-12 w-12 flex items-center justify-center shadow-lg border-2 border-white dark:border-stone-900 drop-shadow-md shrink-0">
+		            <button class="front-result-btn w-full h-28 flex items-center justify-between gap-3 px-5 bg-white dark:bg-stone-800 hover:bg-orange-50 dark:hover:bg-stone-700 transition rounded-2xl mb-3 border-2 border-transparent focus:outline-none shrink-0" data-id="${esc(s.id)}" onclick="openProfileModal(this.dataset.id)">
+		                <div class="flex items-center gap-4 min-w-0">
+		                    <div class="bg-amber-500 text-stone-900 font-black text-2xl rounded-full h-14 w-14 flex items-center justify-center shadow-lg border-2 border-white dark:border-stone-900 drop-shadow-md shrink-0">
 		                        #${s.globalRank}
 		                    </div>
-		                    <h4 class="font-black text-xl text-maroon dark:text-amber-400 tracking-tight">${esc(s.id)}</h4>
+		                    <h4 class="font-black text-2xl text-maroon dark:text-amber-400 tracking-tight truncate">${esc(s.id)}</h4>
 		                </div>
 		                <div class="flex flex-col items-end justify-center shrink-0">
-		                    <div class="text-3xl font-black ${colorClass} drop-shadow-sm flex items-center gap-2 mb-1">
-		                        ${s.points} <span class="text-2xl opacity-90">🪙</span>
+		                    <div class="text-4xl font-black ${colorClass} drop-shadow-sm flex items-center gap-2 mb-1">
+		                        ${s.points} ${coinSlot(s.points)}
 		                    </div>
 		                    ${tierBadge}
 		                </div>
@@ -3261,22 +3241,23 @@
         }
 
         // --- MODAL / CHART LOGIC ---
-        // One transaction-log row (same look as before; .hist-row lets the browser skip rows that are off-screen)
-        function histRowHtml(h) {
+        let profileTok = 0;                                   // changes whenever the profile window is closed/reopened, so a slow job can tell it is out of date
+        const yieldUI = () => new Promise(r => setTimeout(r, 0));   // lets the browser paint / animate between chunks of work
+        const HIST_PAGE = 200, HIST = { rows: [], shown: 0 };       // history lines drawn at a time (the graph still uses all of them)
+        function historyRowHtml(h) {
             if (h.reason === "Monthly Reset") {
                 return `
-                    <div class="hist-row flex justify-between items-center bg-amber-500/10 dark:bg-amber-500/5 p-2 rounded-xl border border-dashed border-amber-500/30 my-1">
+                    <div class="flex justify-between items-center bg-amber-500/10 dark:bg-amber-500/5 p-2 rounded-xl border border-dashed border-amber-500/30 my-1">
                         <div class="w-full text-center">
                             <p class="font-black text-xs uppercase tracking-widest text-amber-600 dark:text-amber-500">Monthly Reset <span class="opacity-70 text-[9px]">(BY ${esc(h.admin || 'System')})</span></p>
                             <p class="text-[9px] text-stone-400 font-mono uppercase">${esc(h.date)}</p>
                         </div>
                     </div>`;
             }
-            const isPos = h.change > 0;
-            const sign = isPos ? '+' : '';
+            const isPos = h.change > 0, sign = isPos ? '+' : '';
             const color = isPos ? 'text-green-500' : (h.change < 0 ? 'text-red-500' : 'text-stone-500');
             return `
-                <div class="hist-row flex justify-between items-center bg-stone-50 dark:bg-stone-900 p-3 rounded-xl border border-stone-100 dark:border-stone-700">
+                <div class="flex justify-between items-center bg-stone-50 dark:bg-stone-900 p-3 rounded-xl border border-stone-100 dark:border-stone-700">
                     <div>
                         <p class="font-bold text-sm text-stone-800 dark:text-stone-200">${reasonHtml(h.reason)} <span class="text-[10px] text-stone-500 opacity-80 uppercase ml-1">(BY ${esc(h.admin || 'System')})</span></p>
                         <p class="text-[10px] text-stone-400 font-mono uppercase">${esc(h.date)}</p>
@@ -3287,172 +3268,119 @@
                     </div>
                 </div>`;
         }
-        // The rest of a long log is added in small slices while the page stays responsive.
-        function appendHistoryRows(rows, from, tok) {
-            const list = document.getElementById('modal-history-list');
-            const step = () => {
-                if (tok !== profileOpenTok || document.getElementById('profile-modal').classList.contains('hidden')) return;   // closed / another profile opened
-                const to = Math.min(rows.length, from + 120);
-                list.insertAdjacentHTML('beforeend', rows.slice(from, to).map(histRowHtml).join(''));
-                from = to;
-                if (from < rows.length) { if (window.requestIdleCallback) requestIdleCallback(step, { timeout: 250 }); else setTimeout(step, 16); }
-            };
-            step();
+        function drawHistory() {                              // newest first; older lines are added a page at a time
+            const list = document.getElementById('modal-history-list'), old = document.getElementById('hist-more'); if (old) old.remove();
+            const next = HIST.rows.slice(HIST.shown, HIST.shown + HIST_PAGE);
+            list.insertAdjacentHTML('beforeend', next.map(historyRowHtml).join('')); HIST.shown += next.length;
+            if (HIST.shown < HIST.rows.length) list.insertAdjacentHTML('beforeend', `<button id="hist-more" onclick="drawHistory()" class="w-full py-3 rounded-xl bg-stone-200 dark:bg-stone-800 text-stone-800 dark:text-stone-200 hover:bg-stone-300 dark:hover:bg-stone-700 text-[11px] font-black uppercase tracking-widest transition">Show older entries (${HIST.rows.length - HIST.shown} more)</button>`);
         }
-        const nextTick = () => new Promise(r => setTimeout(r, 0));
-        let profileOpenTok = 0;
         async function openProfileModal(id) {
             const s = students.find(x => x.id === id);
             if(!s) return;
-            const tok = ++profileOpenTok;
-            const busy = Busy.show({ label: 'Loading', minMs: 450 });     // white-wash + spinning coin, painted BEFORE the heavy work starts
-            try {
-                await Busy.paint();
-                const publicSearch = document.getElementById('frontend-search');
-                if (publicSearch) { publicSearch.value = ''; publicSearch.blur(); }
+            const publicSearch = document.getElementById('frontend-search');
+            if (publicSearch) { publicSearch.value = ''; publicSearch.blur(); }
 
-                document.getElementById('modal-id').innerText = s.id;
-                document.getElementById('modal-points').innerText = s.points;
-                document.getElementById('modal-tier-text').innerHTML = getTierTextOnly(s.points);
+            document.getElementById('modal-id').innerText = s.id;
+            document.getElementById('modal-points').innerText = s.points;
+            document.getElementById('modal-coin').innerHTML = coinByPoints(s.points, 0.85);
+            document.getElementById('modal-tier-text').innerHTML = getTierTextOnly(s.points);
 
-                const safeHistory = s.history || [{ date: 'Unknown', reason: 'Legacy Data', change: s.points, totalAfter: s.points, admin: 'System' }];
-                const rows = [...safeHistory].reverse();                  // newest first
-                const FIRST = 80;                                         // visible part first, the rest follows in slices
-                document.getElementById('modal-history-list').innerHTML = rows.slice(0, FIRST).map(histRowHtml).join('');   // ONE write instead of one per row
-
-                document.getElementById('profile-modal').classList.remove('hidden');
-                await nextTick();                                         // let the browser breathe before the chart
-                if (tok !== profileOpenTok) return;
-                renderChart(safeHistory);
-                if (rows.length > FIRST) appendHistoryRows(rows, FIRST, tok);
-            } catch (e) {
-                console.error('Could not open the profile', e);
-            } finally {
-                Busy.hide(busy);
-            }
+            const safeHistory = s.history || [{ date: 'Unknown', reason: 'Legacy Data', change: s.points, totalAfter: s.points, admin: 'System' }];
+            document.getElementById('modal-history-list').innerHTML = '';
+            HIST.rows = [...safeHistory].reverse(); HIST.shown = 0; drawHistory();
+            document.getElementById('profile-modal').classList.remove('hidden');
+            // the graph is built in chunks, so a long history never freezes the page; the coin shows if it takes more than a moment
+            const tok = ++profileTok, busy = Busy.start('Loading', 150);
+            try { await yieldUI(); if (tok === profileTok) await renderChart(safeHistory, tok); }
+            finally { Busy.end(busy); }
         }
 
         function closeModal() {
+            profileTok++;
             document.getElementById('profile-modal').classList.add('hidden');
             softFocus('frontend-search');
         }
 
 
-        // Very long histories are thinned to about MAX points (keeping first, last, highest and lowest of each stretch, and every
-        // reset boundary), so the graph stays fast and the same shape; the log list still shows every transaction.
-        function downsampleChart(pts, max) {
-            const size = Math.max(1, Math.ceil(pts.length / (max / 4)));
-            const out = []; let bucket = [];
-            const flush = () => {
-                if (!bucket.length) return;
-                let lo = bucket[0], hi = bucket[0];
-                bucket.forEach(p => { if (p.historyItem.totalAfter < lo.historyItem.totalAfter) lo = p; if (p.historyItem.totalAfter > hi.historyItem.totalAfter) hi = p; });
-                const keep = new Set([bucket[0], lo, hi, bucket[bucket.length - 1]]);
-                bucket.forEach(p => { if (keep.has(p)) out.push(p); });
-                bucket = [];
-            };
-            pts.forEach(p => { if (bucket.length && (bucket.length >= size || bucket[0].segment !== p.segment)) flush(); bucket.push(p); });
-            flush();
+        // Keeps the shape of a long history while drawing only ~800 points: each slice of the history keeps its first, last, lowest and highest point.
+        function thinPoints(pts, max) {
+            if (pts.length <= max) return pts;
+            const size = Math.ceil(pts.length / (max / 4)), out = [];
+            for (let i = 0; i < pts.length; i += size) {
+                const seg = pts.slice(i, i + size); let lo = 0, hi = 0;
+                seg.forEach((p, k) => { if (p.historyItem.totalAfter < seg[lo].historyItem.totalAfter) lo = k; if (p.historyItem.totalAfter > seg[hi].historyItem.totalAfter) hi = k; });
+                [...new Set([0, lo, hi, seg.length - 1])].sort((a, b) => a - b).forEach(k => out.push(seg[k]));
+            }
             return out;
         }
-
-        function renderChart(historyData) {
+        async function renderChart(historyData, tok) {
+            if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+            if (typeof Chart === 'undefined') return;                  // the chart library could not be loaded
             const ctx = document.getElementById('historyChart').getContext('2d');
-            if(chartInstance) chartInstance.destroy();
-            
-            // Filter out resets for the graph data to eliminate empty gaps on the X-axis
-            let chartPoints = [];
-            const epochs = historyEpochs(historyData);   // period number of every entry (changes at each reset)
 
-            historyData.forEach((h, i) => {
-                if (h.reason !== "Monthly Reset") {
-                    chartPoints.push({ historyItem: h, segment: epochs[i] });
-                }
-            });
-            
-            // Create consecutive labels based only on actual transaction points
-            chartPoints.forEach((p, i) => { p.n = i + 1; });          // real transaction number, kept even when thinned out
-            if (chartPoints.length > 360) chartPoints = downsampleChart(chartPoints, 360);
-            const dense = chartPoints.length > 200;                    // only used to skip the slow draw-in animation on big graphs
+            // Filter out resets for the graph data to eliminate empty gaps on the X-axis
+            const epochs = historyEpochs(historyData);   // period number of every entry (changes at each reset)
+            let all = [];
+            for (let i = 0; i < historyData.length; i++) {
+                const h = historyData[i];
+                if (h.reason !== "Monthly Reset") all.push({ historyItem: h, segment: epochs[i], n: all.length + 1 });
+                if (i % 4000 === 3999) { await yieldUI(); if (tok !== profileTok) return; }
+            }
+            const chartPoints = thinPoints(all, 800);
+            await yieldUI(); if (tok !== profileTok) return;
+            const many = chartPoints.length;
+
+            // Consecutive labels based only on actual transaction points (T1, T2...)
             const labels = chartPoints.map(p => `T${p.n}`);
-            
+
             // 2 alternating colors matching your warm school theme
             const colors = [
                 { border: '#f59e0b', bg: 'rgba(245, 158, 11, 0.2)' }, // Amber
                 { border: '#ea580c', bg: 'rgba(234, 88, 12, 0.2)' }  // Terracotta Orange-Red
             ];
-            
+            const look = { borderWidth: many > 300 ? 2 : 3, pointBackgroundColor: '#7f1d1d', pointRadius: many > 150 ? 0 : many > 60 ? 2 : 4, pointHoverRadius: 5, fill: true, tension: many > 300 ? 0 : 0.3 };
+
             // Group points into separate datasets by segment to break the line graph
             const datasets = [];
             const uniqueSegments = [...new Set(chartPoints.map(p => p.segment))];
-            
-            uniqueSegments.forEach((seg, idx) => {
+            uniqueSegments.forEach(seg => {
                 const colorIndex = seg % 2;   // colour flips with every reset; only these two ever exist
-                // Pad data with null for points outside this specific segment 
-                const dataArray = chartPoints.map(p => p.segment === seg ? p.historyItem.totalAfter : null);
-                
-                datasets.push({
-                    label: 'Points History',
-                    data: dataArray,
-                    borderColor: colors[colorIndex].border,
-                    backgroundColor: colors[colorIndex].bg,
-                    borderWidth: 3,
-                    pointBackgroundColor: '#7f1d1d',
-                    pointRadius: 4,
-                    fill: true,
-                    tension: 0.3
-                });
+                datasets.push({ label: 'Points History', data: chartPoints.map(p => p.segment === seg ? p.historyItem.totalAfter : null),
+                                borderColor: colors[colorIndex].border, backgroundColor: colors[colorIndex].bg, ...look });
             });
-
-            // Fallback for empty history
-            if (datasets.length === 0) {
-                datasets.push({
-                    label: 'Points History',
-                    data: [],
-                    borderColor: colors[0].border,
-                    backgroundColor: colors[0].bg,
-                    borderWidth: 3,
-                    pointBackgroundColor: '#7f1d1d',
-                    pointRadius: 4,
-                    fill: true,
-                    tension: 0.3
-                });
-            }
+            if (datasets.length === 0) datasets.push({ label: 'Points History', data: [], borderColor: colors[0].border, backgroundColor: colors[0].bg, ...look });
 
             const gridColor = isDarkMode ? '#44403c' : '#ffedd5';
             const textColor = isDarkMode ? '#d6d3d1' : '#78350f';
 
             chartInstance = new Chart(ctx, {
                 type: 'line',
-                data: {
-                    labels: labels,
-                    datasets: datasets
-                },
+                data: { labels: labels, datasets: datasets },
                 options: {
                     responsive: true, maintainAspectRatio: false,
-                    animation: dense ? false : { duration: 500 },
+                    animation: many > 300 ? false : undefined,
                     plugins: { legend: { display: false }, tooltip: {
-                        callbacks: { 
-                            title: (c) => chartPoints[c[0].dataIndex].historyItem.date, 
-                            label: (c) => `Reason: ${String(chartPoints[c.dataIndex].historyItem.reason).replace(/^↩ /, '')} | Total: ${c.raw}` 
+                        callbacks: {
+                            title: (c) => chartPoints[c[0].dataIndex].historyItem.date,
+                            label: (c) => `Reason: ${String(chartPoints[c.dataIndex].historyItem.reason).replace(/^↩ /, '')} | Total: ${c.raw}`
                         }
                     }},
                     scales: {
-                        y: { 
+                        y: {
                             border: { display: false }, // Hides the vertical y-axis black line
-                            grid: { color: gridColor }, 
-                            ticks: { color: textColor, font:{weight:'bold'}, precision: 0, maxTicksLimit: 8 } 
+                            grid: { color: gridColor },
+                            ticks: { color: textColor, font:{weight:'bold'}, precision: 0, maxTicksLimit: 8 }
                         },
-                        x: { 
+                        x: {
                             border: { display: false }, // Hides the horizontal x-axis black line
-                            grid: { display: false }, 
-                            ticks: { color: textColor, font:{size: 10}, autoSkip: true, maxTicksLimit: 14, maxRotation: 0 } 
+                            grid: { display: false },
+                            ticks: { color: textColor, font:{size: 10}, maxTicksLimit: 14, maxRotation: 0 }
                         }
                     }
                 }
             });
         }
-		
+
         function updateChartTheme() {
             if(chartInstance) {
                 const gridColor = isDarkMode ? '#44403c' : '#ffedd5';
@@ -3480,6 +3408,7 @@
         function performAdminLogout() {
             // Clear any active automated timer countdowns
             clearTimeout(inactivityTimer);
+            endAdminSession();                       // back to the read-only login; admin list + coupons leave memory
 			closeProfile();
             // Hard wipe admin validation state flags
             loggedInAdmin = "";
@@ -3543,8 +3472,9 @@
         }
               
         // Setup performance-safe window hooks monitoring interface activity changes
+        let lastActivity = 0;
         ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach(eventType => {
-            window.addEventListener(eventType, resetInactivityTimer, { passive: true });
+            window.addEventListener(eventType, () => { const n = Date.now(); if (n - lastActivity < 1000) return; lastActivity = n; resetInactivityTimer(); }, { passive: true });
         });
 
         // Intercept application visual router mutations to enforce instantaneous navigation state logic checks
