@@ -5,8 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#7f1d1d">
     <title>PointSystem v4.5.3</title>
-	<link rel="icon" type="image/png" href="Coin1back.png">
-	<link rel="apple-touch-icon" href="Coin1back.png">
+	<!-- favicon set (made with RealFaviconGenerator). Paths are relative to this page, so they work from the repository root on GitHub Pages -->
+	<link rel="icon" type="image/png" href="favicon-96x96.png?v=7dec2026" sizes="96x96" />
+	<link rel="icon" type="image/svg+xml" href="favicon.svg?v=7dec2026" />
+	<link rel="shortcut icon" href="favicon.ico?v=7dec2026" />
+	<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=7dec2026" />
+	<meta name="apple-mobile-web-app-title" content="PointSystem" />
+	<link rel="manifest" href="site.webmanifest?v=7dec2026" />
     <script>
         // Apply the theme immediately, before the page is drawn: the saved choice ('light' / 'dark'), otherwise the device's
         // light/dark setting, and dark if the device gives no preference.
@@ -1040,7 +1045,17 @@
                 document.getElementById('org-login-btn-label').innerHTML = dotsHtml('Loading data');
                 // ONE load only: the first snapshot of each live listener IS the initial load (it used to be read twice: get() + listener)
                 let first;
-                try { first = await attachOrgListeners(); }
+                try {
+                    first = await attachOrgListeners();
+                    if (!first.org.exists) {
+                        // The login ignores letter case, but records are filed under the exact spelling they were created with. If nothing
+                        // is there, look for the same ID in capitals / lower case (before this, a school typing its ID in the other case saw an EMPTY organisation).
+                        const alts = [...new Set([id.toUpperCase(), id.toLowerCase()])].filter(v => v !== id);
+                        let found = null;
+                        for (const v of alts) { try { if ((await db.collection('orgs').doc(v).get()).exists) { found = v; break; } } catch (e) {} }
+                        if (found) { unsubs.forEach(u => { try { u(); } catch (_) {} }); unsubs = []; orgId = found; first = await attachOrgListeners(); }
+                    }
+                }
                 catch (e) { unsubs.forEach(u => { try { u(); } catch (_) {} }); unsubs = []; await auth.signOut(); orgId = null; throw { code: e && e.code === 'permission-denied' ? 'ps/inactive' : 'auth/network-request-failed' }; }
                 localStorage.setItem(ORG_PASS_KEY, pass); localStorage.setItem(SHARD_KEY, String(shardIdx));
                 orgPassMem = pass;
@@ -1918,18 +1933,19 @@
         // sx/sy/sw/sh is each picture's real content area, so the empty margins around it are skipped.
         const QR_BRAND = {
             logo: { img: new Image(), file: 'UFT_Group_Logo_bg_ffffff.png', sx: 228, sy: 185, sw: 636, sh: 675 },
-            text: { img: new Image(), file: 'UFT_Group_text_bg_ffffff.png', sx: 154, sy: 1346, sw: 3598, sh: 1348 }
+            text: { img: new Image(), file: 'UFT_Group_text_bg_ffffff.png', sx: 154, sy: 1346, sw: 3598, sh: 1348 },
+            coin: { img: new Image(), file: 'Coin1.png', sx: 0, sy: 0, sw: 445, sh: 444 }            // goes in the middle of the QR code, in grey
         };
         Object.values(QR_BRAND).forEach(b => { b.img.src = b.file; });
-        // The logo in grey, made once: pixels are converted by hand because canvas filters are not supported by every browser (Safari)
-        function grayLogoCanvas() {
-            const L = QR_BRAND.logo; if (L.gray) return L.gray;
-            const h = 240, w = Math.round(h * L.sw / L.sh), c = document.createElement('canvas'); c.width = w; c.height = h;
-            const g = c.getContext('2d'); g.drawImage(L.img, L.sx, L.sy, L.sw, L.sh, 0, 0, w, h);
+        // A picture in grey, made once: pixels are converted by hand because canvas filters are not supported by every browser (Safari)
+        function grayCanvasOf(P, h) {
+            if (P.gray) return P.gray;
+            const w = Math.round(h * P.sw / P.sh), c = document.createElement('canvas'); c.width = w; c.height = h;
+            const g = c.getContext('2d'); g.drawImage(P.img, P.sx, P.sy, P.sw, P.sh, 0, 0, w, h);
             const im = g.getImageData(0, 0, w, h), px = im.data;
             for (let i = 0; i < px.length; i += 4) { const y = Math.round(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]); px[i] = px[i + 1] = px[i + 2] = y; }
             g.putImageData(im, 0, 0);
-            return (L.gray = c);
+            return (P.gray = c);
         }
         function buildQRCanvas(r, withBrand) {
             const qr = QR.encode(r.code);
@@ -1949,16 +1965,17 @@
                 if (line) out.push(line);
                 return out;
             };
+            const ready = b => b.img.complete && b.img.naturalWidth > 0;
+            const useImgs = withBrand !== false && ready(QR_BRAND.logo) && ready(QR_BRAND.text);
+            const LOGO_ROW = useImgs ? 46 : 0, SMALL_LOGO_H = 34;      // room above the code for the small UFT logo (bottom-right)
             const blocks = [
                 { lines: [`${r.benefit} · ${r.req}`], font: 'bold 22px sans-serif', lh: 30 },
                 { lines: [`Student ${r.info.uid}`], font: '20px sans-serif', lh: 28 },
                 { lines: [`Valid until ${r.info.expires}`], font: '20px sans-serif', lh: 28 },
-                { lines: wrap(r.code, '16px monospace', maxW), font: '16px monospace', lh: 22, gap: 12 }
+                { lines: wrap(r.code, '16px monospace', maxW), font: '16px monospace', lh: 22, gap: 12 + LOGO_ROW, logoAbove: true }
             ];
             blocks[0].lines = wrap(blocks[0].lines[0], blocks[0].font, maxW);
             const textH = blocks.reduce((h, b) => h + b.lines.length * b.lh + (b.gap || 0), 0);
-            const ready = b => b.img.complete && b.img.naturalWidth > 0;
-            const useImgs = withBrand !== false && ready(QR_BRAND.logo) && ready(QR_BRAND.text);
             const wmW = 230, wmH = wmW * QR_BRAND.text.sh / QR_BRAND.text.sw;
             const brandH = useImgs ? 14 + 32 + 4 + 18 + 4 + wmH : 66;           // room for the brand mark below the text
             canvas.width = W; canvas.height = Math.ceil(pad + 40 + qrPx + 8 + textH + brandH + pad);
@@ -1969,16 +1986,22 @@
             for (let y = 0; y < qr.size; y++) for (let x = 0; x < qr.size; x++) {
                 if (qr.get(x, y)) ctx.fillRect(ox + (x + quiet) * scale, oy + (y + quiet) * scale, scale, scale);
             }
-            if (useImgs) {            // the logo sits in the middle of the QR code itself, on a small white square
+            if (useImgs && ready(QR_BRAND.coin)) {            // Coin1, in grey, sits in the middle of the QR code itself, on a small white square
                 // 28% of the code's width: level H error correction lets it scan with this covered (tested up to 36%, also from small, blurry copies)
-                const L = QR_BRAND.logo, box = qr.size * scale * 0.28, inner = box * 0.8, lw = inner * L.sw / L.sh;
+                const C = QR_BRAND.coin, box = qr.size * scale * 0.28, inner = box * 0.86, cw = inner * C.sw / C.sh;
                 const cx = ox + qrPx / 2, cy = oy + qrPx / 2;
                 ctx.fillStyle = '#fff'; ctx.fillRect(cx - box / 2, cy - box / 2, box, box);
-                ctx.drawImage(grayLogoCanvas(), cx - lw / 2, cy - inner / 2, lw, inner);
+                ctx.drawImage(grayCanvasOf(C, 260), cx - cw / 2, cy - inner / 2, cw, inner);
                 ctx.fillStyle = '#000';
             }
             let ty = oy + qrPx + 8;
-            blocks.forEach(b => { ty += b.gap || 0; ctx.font = b.font; b.lines.forEach(l => { ctx.fillText(l, W / 2, ty); ty += b.lh; }); });
+            blocks.forEach(b => {
+                if (b.logoAbove && useImgs) {              // small UFT logo in grey, at the right-hand edge, just above the coupon's own code
+                    const L = QR_BRAND.logo, lh = SMALL_LOGO_H, lw = lh * L.sw / L.sh;
+                    ctx.drawImage(grayCanvasOf(L, 240), W - pad - lw, ty + (LOGO_ROW + 12 - lh) / 2, lw, lh);
+                }
+                ty += b.gap || 0; ctx.font = b.font; b.lines.forEach(l => { ctx.fillText(l, W / 2, ty); ty += b.lh; });
+            });
             // brand mark under the coupon text: PointSystem(TM) in bold, then "by" and the UFT Group picture on the next lines
             ty += 14; ctx.fillStyle = '#000';
             ctx.font = 'bold 28px sans-serif'; const bw1 = ctx.measureText('PointSystem').width;
