@@ -1,0 +1,21 @@
+{
+  "name": "PointSystem",
+  "short_name": "PointSystem",
+  "icons": [
+    {
+      "src": "/UFT-Group/UFT-PointSystem/blob/main/web-app-manifest-192x192.png?v=7dec2026",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/UFT-Group/UFT-PointSystem/blob/main/web-app-manifest-512x512.png?v=7dec2026",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "theme_color": "#fce98b",
+  "background_color": "#32616b",
+  "display": "standalone"
+}
