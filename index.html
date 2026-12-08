@@ -860,7 +860,8 @@
         //    <id>.admin@...  (password = Master Passcode)  everything: all writes, the admin list and the coupons
         //    orgs/<id>/roster/s1, s2, ...  -> up to 250 students per document, each student compressed; s1 also holds the last reset date
         //                                     (read: both logins, write: admin login)
-        //    orgs/<id>/vault/a1, a2, ...   -> the admin list, 250 admins per document, compressed   (admin login only)
+        //    orgs/<id>/vault/a1, a2, ...   -> the admin list, 250 admins per document, plain JSON text in field d   (admin login only)
+        //                                     e.g. [{"fname":"Ann","lname":"Lee","year":"1990","pass":"A@1990"}]  - the first admin is typed in by hand in the Firebase console
         //    orgs/<id>/vault/c1, c2, ...   -> the coupons and their state, 2500 per document, compressed   (admin login only)
         //  Loading costs one read per document: 1 read for up to 250 students, 1 for the admin list, 1 for up to 2500 coupons.
         //  The Master Passcode is never stored anywhere: it is the password of the admin login, and the Firestore rules (not only this app) keep
@@ -1052,12 +1053,12 @@
         // ---- organisation login ----
         function orgError(m) { document.getElementById('org-error').textContent = m; }
         async function orgLogin() {
-            const id = document.getElementById('org-id-input').value.trim(), pass = document.getElementById('org-pass-input').value;
+            const id = document.getElementById('org-id-input').value.trim().toLowerCase(), pass = document.getElementById('org-pass-input').value;   // capitals typed become small letters
             const btn = document.getElementById('org-login-btn');
             if (btn.disabled || orgReady) return;   // a login is already running (e.g. auto-login + a click)
             orgError('');
             if (!fbReady) return orgError((typeof firebase === 'undefined') ? "Can't reach the cloud database. Check your internet connection and reload the page." : 'Cloud database is not set up correctly. Contact the owner.');
-            if (!/^[A-Za-z0-9]{6}$/.test(id)) return orgError('Organisation ID must be exactly 6 letters or digits.');
+            if (!/^[a-z0-9]{6}$/.test(id)) return orgError('Organisation ID must be exactly 6 letters or digits.');
             if (!pass) return orgError('Enter the passcode.');
             btn.disabled = true; document.getElementById('org-login-btn-label').innerHTML = dotsHtml('Checking');
             try {
@@ -1087,7 +1088,7 @@
             } catch (e) {
                 const c = (e && e.code) || '';
                 if (c !== 'auth/network-request-failed' && c !== 'auth/too-many-requests') localStorage.removeItem(ORG_PASS_KEY);   // a saved passcode that no longer works is forgotten
-                orgError(c === 'ps/inactive' ? 'This organisation is not active. Contact the owner.'
+                orgError(c === 'ps/inactive' || c === 'auth/user-disabled' ? 'This organisation is not active. Contact the owner.'   // user-disabled: the owner switched the login off in Firebase
                     : c === 'auth/network-request-failed' ? 'No internet connection.'
                     : c === 'auth/too-many-requests' ? 'Too many attempts. Wait a few minutes and try again.'
                     : 'Wrong Organisation ID or passcode.');
@@ -1151,10 +1152,10 @@
             const open = x => {
                 if (typeof x.z !== 'string') return null;
                 const old = vaultSeen[x.id]; if (old && old.z === x.z) return old.txt;
-                try { const txt = unzip(x.z); vaultSeen[x.id] = { z: x.z, txt }; return txt; } catch (e) { console.error('Unreadable vault document: ' + x.id, e); return null; }
+                try { const txt = x.id[0] === 'a' ? x.z : unzip(x.z); vaultSeen[x.id] = { z: x.z, txt }; return txt; } catch (e) { console.error('Unreadable vault document: ' + x.id, e); return null; }   // admin list = plain JSON, coupons = compressed
             };
             const list = [], codes = {}, loc = {}, byNo = (p, q) => +p.id.slice(1) - +q.id.slice(1);
-            for (const x of got.filter(x => x.id[0] === 'a').sort(byNo)) { const t = open(x); const a = t ? parseJ(t, []) : []; if (Array.isArray(a)) list.push(...a); }
+            for (const x of got.filter(x => x.id[0] === 'a').sort(byNo)) { const t = open(x); const a = t ? parseJ(t, []) : []; if (Array.isArray(a)) a.forEach(p => { if (p && typeof p === 'object' && p.fname && p.lname) list.push({ ...p, year: String(p.year), pass: String(p.pass) }); }); }   // tolerant of a hand-typed list: year/passcode are always text
             for (const x of got.filter(x => x.id[0] === 'c')) { const t = open(x); const o = t ? parseJ(t, {}) : {}; for (const c in o) { codes[c] = JSON.stringify(o[c]); loc[c] = x.id; } }
             for (const id in vaultSeen) if (!got.some(x => x.id === id)) delete vaultSeen[id];
             if (JSON.stringify(list) !== JSON.stringify(admins)) { admins = list; kickDeletedAdmin(); refreshAdminLists(); }
@@ -1192,14 +1193,14 @@
         }
         const settle = d => vaultQueue.then(() => d.waitForPendingWrites());   // everything saved so far (also coupon transactions still running) has reached the cloud
 
-        // Admin list: 250 admins per document (a1, a2, ...). Only the documents whose content changed are written.
+        // Admin list: 250 admins per document (a1, a2, ...), plain JSON text. Only the documents whose content changed are written.
         function saveAdmins() {
             if (!orgReady || !adminActive) return;
             const col = vaultCol(), ops = [], was = {}, n = Math.max(1, Math.ceil(admins.length / BLOCK_ADMINS));
             for (let i = 0; i < n; i++) {
                 const id = 'a' + (i + 1), txt = JSON.stringify(admins.slice(i * BLOCK_ADMINS, (i + 1) * BLOCK_ADMINS)), old = vaultSeen[id];
                 if (old && old.txt === txt) continue;
-                const z = zip(txt); was[id] = old; vaultSeen[id] = { z, txt }; ops.push({ ref: col.doc(id), data: { d: z } });
+                was[id] = old; vaultSeen[id] = { z: txt, txt }; ops.push({ ref: col.doc(id), data: { d: txt } });
             }
             for (const id in vaultSeen) if (id[0] === 'a' && +id.slice(1) > n) { was[id] = vaultSeen[id]; delete vaultSeen[id]; ops.push({ ref: col.doc(id), del: true }); }
             const undo = () => { for (const id in was) if (was[id]) vaultSeen[id] = was[id]; else delete vaultSeen[id]; };
@@ -1254,7 +1255,7 @@
                 let d; try { d = JSON.parse(r.result); } catch (e) { return alert('This file is not a valid backup.'); }
                 if (!d || d.app !== 'PointSystem' || !Array.isArray(d.students) || !Array.isArray(d.admins) || d.students.some(s => !s || typeof s.id !== 'string' || typeof s.points !== 'number' || !isFinite(s.points)) || d.admins.some(a => !a || ['fname', 'lname', 'year', 'pass'].some(k => typeof a[k] !== 'string')))
                     return alert('This file is not a PointSystem backup.');
-                const other = d.orgId && d.orgId !== orgId ? ` (made from organisation ${d.orgId})` : '';
+                const other = d.orgId && String(d.orgId).toLowerCase() !== orgId.toLowerCase() ? ` (made from organisation ${d.orgId})` : '';
                 if (!confirm(`Replace ALL data of organisation ${orgId} with this backup${other}: ${d.students.length} students, ${d.admins.length} admins?`)) return;
                 students = d.students; admins = d.admins;
                 const lg = {}; if (d.ledger && typeof d.ledger === 'object') Object.keys(d.ledger).forEach(k => { if (/^[A-Za-z0-9_-]+$/.test(k) && d.ledger[k] && typeof d.ledger[k] === 'object') lg[k] = d.ledger[k]; });
@@ -2503,25 +2504,13 @@
 		        const c = (e && e.code) || '';
 		        problem = (c === 'auth/network-request-failed' || c === 'unavailable') ? 'No internet connection.'
 		            : c === 'auth/too-many-requests' ? 'Too many attempts. Wait a few minutes and try again.'
+		            : c === 'auth/user-disabled' ? 'Admin access is switched off for this organisation. Contact the owner.'
 		            : c === 'permission-denied' ? 'Admin access is not set up for this organisation yet. Contact the owner.'
 		            : 'Incorrect Master Password.';
 		    }
 		    Busy.end(busy); adminGateBusy = false;
 		    if (problem) return alert(problem);
-		    if (!admins.length) firstAdminSetup();   // a brand-new organisation: create its first admin
 		    showPage('admin-login-page');
-		}
-
-		// First visit of a new organisation (no admin exists yet): create its first admin. The Master Passcode is the password of the admin login.
-		function firstAdminSetup() {
-		    alert(`Organisation ${orgId} has no admin yet. Create the first admin now.`);
-		    const fname = (prompt('First admin - first name:') || '').trim().slice(0, 30);
-		    const lname = (prompt('First admin - last name:') || '').trim().slice(0, 30);
-		    const year = (prompt('First admin - birth year (YYYY):') || '').trim();
-		    if (!fname || !lname || !/^\d{4}$/.test(year) || +year > new Date().getFullYear()) return alert('A first name, a last name and a valid 4-digit birth year are needed. Nothing was created; open Master Access again to retry.');
-		    const pass = fname.charAt(0).toUpperCase() + '@' + year;
-		    admins = [{ fname, lname, year, pass }]; saveAdmins(); refreshAdminLists();
-		    alert(`First admin created.\n\n${fname} ${lname} (${year})\nAdmin passcode: ${pass}\n\nLog in with it now; you can change it later in Admin Profiles.`);
 		}
 
 		let guestPending = false;   // true once guest mode has been triggered once (hides Year/Passcode)
