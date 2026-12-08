@@ -44,6 +44,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
     <style>
         ::-webkit-scrollbar { width: 8px; }
         ::-webkit-scrollbar-track { background: transparent; }
@@ -854,13 +855,16 @@
 
         // =====================================================================
         //  CLOUD DATABASE LAYER (Firebase Authentication + Cloud Firestore)
-        //  Everything lives under  orgs/<ORG ID>/...   Two Firebase logins per organisation:
-        //    <id>@...        (organisation passcode)  READ-ONLY: the student list and the public organisation record
+        //  Everything lives under  orgs/<org id, lower case>/...   Two Firebase logins per organisation:
+        //    <id>@...        (organisation passcode)  READ-ONLY: the student documents
         //    <id>.admin@...  (password = Master Passcode)  everything: all writes, the admin list and the coupons
-        //    orgs/<ID>                -> field: lastResetDate           (public part, readable by both logins)
-        //    orgs/<ID>/students/<key> -> one document per student       (read: both logins, write: admin login)
-        //    orgs/<ID>/private/admins -> field: admins                  (admin login only; loaded after the Master Passcode succeeds)
-        //    orgs/<ID>/ledger/<code>  -> one document per coupon code   (admin login only)
+        //    orgs/<id>/roster/s1, s2, ...  -> up to 250 students per document, each student compressed; s1 also holds the last reset date
+        //                                     (read: both logins, write: admin login)
+        //    orgs/<id>/vault/a1, a2, ...   -> the admin list, 250 admins per document, compressed   (admin login only)
+        //    orgs/<id>/vault/c1, c2, ...   -> the coupons and their state, 2500 per document, compressed   (admin login only)
+        //  Loading costs one read per document: 1 read for up to 250 students, 1 for the admin list, 1 for up to 2500 coupons.
+        //  The Master Passcode is never stored anywhere: it is the password of the admin login, and the Firestore rules (not only this app) keep
+        //  the organisation login out of the admin data and out of every write.
         // =====================================================================
         // DATABASES. Each entry is one free Firebase project with its own free read/write quota. Organisations can live in any of them:
         // at login the app finds the right one by itself (the one used last time on this device is tried first). To add a database,
@@ -890,17 +894,21 @@
         let orgMasterPasscode = '';                        // the Master Passcode typed THIS session: kept in memory only, never read from the database, never stored anywhere
         const secondaryPasscode = () => orgMasterPasscode.split('').reverse().join('');
 
+        const BLOCK_STUDENTS = 250, BLOCK_ADMINS = 250, BLOCK_COUPONS = 2500;   // entries per cloud document: one read loads a whole document
+        const BLOCK_MAX_BYTES = 800000;                    // a students document is also closed at about this size (Firestore's limit is 1 MiB)
+
         let students = [], admins = [], ledgerCache = {}, lastResetDate = 'Never';
         let syncedStudents = {}, syncedLedger = {};       // last known cloud copy (key -> JSON text)
+        let stuEnc = {}, stuLoc = {}, cLoc = {};          // student key -> its compressed cloud text / its document (s1, s2, ...); coupon code -> its document (c1, c2, ...)
         let shards = [], shardIdx = 0;                    // one {auth, db} per configured database; auth/db below point at the active one
         let fbReady = false, auth = null, db = null, orgId = null, orgReady = false, pendingWrites = 0, unsubs = [];
-        // Admin lock: an organisation login can only READ the rankings (students + the public part of the organisation record).
-        // Admin data (admin list, coupons) and every write need the admin login, whose password IS the Master Passcode.
-        let adminActive = false, adminUnsubs = [], orgPassMem = '', authQueue = Promise.resolve(), orgPublic = {};
+        // Admin lock: an organisation login can only READ the rankings (the student documents). The admin list, the coupons and every write need the
+        // admin login, whose password IS the Master Passcode. The Firestore rules enforce this, not only the app.
+        let adminActive = false, adminUnsubs = [], orgPassMem = '', authQueue = Promise.resolve(), vaultSeen = {}, vaultQueue = Promise.resolve(), vaultJobs = 0;
 
         const parseJ = (s, fb) => { try { const v = JSON.parse(s); return v == null ? fb : v; } catch (e) { return fb; } };
         const sKey = id => encodeURIComponent(id).replace(/\./g, '%2E');   // document IDs may not contain / or be . or ..
-        const orgDoc = () => db.collection('orgs').doc(orgId);
+        const orgDoc = () => db.collection('orgs').doc(orgId.toLowerCase());   // records are always filed under the lower-case ID
         const sortStudents = a => a.sort((x, y) => (((x.history || [])[0] || {}).ts || 0) - (((y.history || [])[0] || {}).ts || 0));
 
         function setSync(state) {
@@ -908,37 +916,78 @@
             el.textContent = state === 'saving' ? 'Saving…' : state === 'error' ? '⚠ Error' : 'Saved';
             el.style.color = state === 'error' ? '#fca5a5' : '';
         }
-        // ops: [{ref, data}] set | [{ref, data, merge:true}] merge | [{ref, del:true}] delete
-        function cloudWrite(ops, onFail) {
-            if (!orgReady || !ops.length) return;
-            if (!adminActive) { console.warn('Save skipped: not signed in as admin.'); if (onFail) onFail(); return; }
+        // ops: [{ref, data, keys}] merge into a document | [{ref, del:true}] delete a document. The callers check adminActive (the admin lock) first.
+        function cloudWrite(ops, onFail, d = db) {
+            if (!ops.length) return;
             for (let i = 0; i < ops.length; i += 400) {
-                const chunk = ops.slice(i, i + 400), batch = db.batch();
-                chunk.forEach(o => { if (o.del) batch.delete(o.ref); else if (o.merge) batch.set(o.ref, o.data, { merge: true }); else batch.set(o.ref, o.data); });
+                const chunk = ops.slice(i, i + 400), batch = d.batch();
+                chunk.forEach(o => { if (o.del) batch.delete(o.ref); else batch.set(o.ref, o.data, { merge: true }); });
                 pendingWrites++; setSync('saving');
                 batch.commit()
                     .then(() => { pendingWrites--; setSync(pendingWrites ? 'saving' : 'ok'); })
                     .catch(e => { pendingWrites--; setSync('error'); console.error('Cloud save failed, save file to prevent data loss.', e); if (onFail) onFail(chunk); });
             }
         }
-        // A save that did not reach the cloud must not be remembered as sent: put the "last known cloud copy" back for those
-        // documents, so the next save sends them again (before this, a failed save was silently lost).
-        function rollbackSynced(synced, prev, ops) {
-            (ops || []).forEach(o => { const k = o.ref.id; if (k in prev) synced[k] = prev[k]; else delete synced[k]; });
+
+        // ---- students: up to 250 per document (s1, s2, ...), each student compressed; one read loads a whole document ----
+        const u8ToB64 = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+        const b64ToU8 = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
+        const zip = t => u8ToB64(pako.deflate(t, { level: 9 })), unzip = b => pako.inflate(b64ToU8(b), { to: 'string' });   // text <-> compressed text
+        const stuCol = () => orgDoc().collection('roster'), stuRef = id => stuCol().doc(id);
+        const vaultCol = () => orgDoc().collection('vault');
+        const stuSize = k => stuEnc[k] ? stuEnc[k].length + k.length + 20 : 0;
+        // The first document with room: fewer than `max` entries and (students) well under Firestore's 1 MiB limit; otherwise the next new document.
+        function pickBlock(prefix, loc, max, size) {
+            const n = {}, bytes = {}; let top = 0;
+            for (const k in loc) { const b = loc[k]; n[b] = (n[b] || 0) + 1; bytes[b] = (bytes[b] || 0) + (size ? size(k) : 0); top = Math.max(top, +b.slice(1)); }
+            for (let i = 1; i <= top; i++) if ((n[prefix + i] || 0) < max && (bytes[prefix + i] || 0) < BLOCK_MAX_BYTES) return prefix + i;
+            return prefix + (top + 1);
         }
-        const dbSet = (key, val) => { if (orgReady) cloudWrite([{ ref: orgDoc(), data: { [key]: val }, merge: true }]); };
-        function pushDiff(coll, cur, synced) {
-            const ops = [];
-            for (const k in cur) if (synced[k] !== cur[k]) ops.push({ ref: orgDoc().collection(coll).doc(k), data: { d: cur[k] } });
-            for (const k in synced) if (!(k in cur)) ops.push({ ref: orgDoc().collection(coll).doc(k), del: true });
-            return ops;
+        // Reads the student documents of a snapshot into memory (and the reset date from s1). Only students whose stored text changed are
+        // decompressed again. Returns true when the student list changed.
+        function loadStudentBlocks(snap) {
+            const encNow = {}, loc = {}, json = {}; let reset = 'Never', changed = false;
+            snap.forEach(d => {
+                const x = d.data() || {}, m = x.m || {};
+                if (d.id === 's1' && typeof x.reset === 'string') reset = x.reset;
+                for (const k in m) {
+                    if (typeof m[k] !== 'string') continue;
+                    encNow[k] = m[k]; loc[k] = d.id;
+                    if (stuEnc[k] === m[k] && k in syncedStudents) json[k] = syncedStudents[k];
+                    else { try { json[k] = unzip(m[k]); } catch (e) { console.error('Unreadable student record: ' + k, e); } }
+                }
+            });
+            stuEnc = encNow; stuLoc = loc;
+            if (reset !== lastResetDate) { lastResetDate = reset; updateLastReset(); }
+            for (const k in json) if (syncedStudents[k] !== json[k]) changed = true;
+            for (const k in syncedStudents) if (!(k in json)) changed = true;
+            if (!changed) return false;
+            syncedStudents = json;
+            students = sortStudents(Object.values(json).map(t => parseJ(t, null)).filter(Boolean));
+            return true;
         }
-        const privDoc = () => orgDoc().collection('private').doc('admins');   // admin list: readable only with the admin login
-        function saveAdmins() { if (orgReady && adminActive) cloudWrite([{ ref: privDoc(), data: { admins: JSON.stringify(admins) }, merge: true }]); }
+        // Turns the students that changed (cur vs prev, both key -> JSON text) into one merge per document: only those students are touched.
+        function studentOps(cur, prev) {
+            const by = {}, gone = firebase.firestore.FieldValue.delete();
+            const put = (k, v) => { const b = by[stuLoc[k]] || (by[stuLoc[k]] = { m: {}, keys: [] }); b.m[k] = v; b.keys.push(k); };
+            for (const k in cur) if (prev[k] !== cur[k]) {
+                if (!stuLoc[k]) stuLoc[k] = pickBlock('s', stuLoc, BLOCK_STUDENTS, stuSize);
+                stuEnc[k] = zip(cur[k]); put(k, stuEnc[k]);
+            }
+            for (const k in prev) if (!(k in cur) && stuLoc[k]) put(k, gone);
+            return Object.keys(by).map(id => ({ ref: stuRef(id), data: { m: by[id].m }, keys: by[id].keys }));
+        }
+        // A save that did not reach the cloud must not be remembered as sent: put the "last known cloud copy" back for those students,
+        // so the next save sends them again.
+        function rollbackStudents(prev, ops) {
+            ops.forEach(o => (o.keys || []).forEach(k => { if (k in prev) syncedStudents[k] = prev[k]; else delete syncedStudents[k]; }));
+        }
+        const saveResetDate = v => { if (orgReady && adminActive) cloudWrite([{ ref: stuRef('s1'), data: { reset: v } }]); };
         window.addEventListener('beforeunload', e => { if (pendingWrites > 0) { e.preventDefault(); e.returnValue = ''; } });
 
         function initFirebase() {
             try {
+                if (typeof pako === 'undefined') throw new Error('compression library missing');
                 shards = [];
                 FIREBASE_SHARDS.forEach((cfg, i) => {
                     if (/PASTE_/.test(JSON.stringify(cfg))) return;   // a database slot that is not filled in yet is skipped
@@ -954,14 +1003,27 @@
                 auth = shards[0].auth; db = shards[0].db;
                 fbReady = true;
             } catch (e) {
-                document.getElementById('org-error').textContent = (typeof firebase === 'undefined')
+                document.getElementById('org-error').textContent = (typeof firebase === 'undefined' || typeof pako === 'undefined')
                     ? "Can't reach the cloud database. Check your internet connection and reload the page."
                     : 'Cloud database setup problem: ' + ((e && e.message) || 'unknown error');
             }
         }
 
         // ---- live sync from other devices of the same organisation ----
-        const mapFromSnap = snap => { const m = {}; snap.forEach(d => { const t = d.data().d; if (typeof t === 'string') m[d.id] = t; }); return m; };
+        // Opens a live listener on a collection. Resolves with its first server snapshot (that snapshot IS the load: one read per document);
+        // every later snapshot, i.e. a change made on any device, goes to onLive.
+        function listen(ref, onLive, unsubList) {
+            return new Promise((resolve, reject) => {
+                let phase = 'loading';
+                const timer = setTimeout(() => fail({ code: 'unavailable' }), 20000);
+                const fail = e => { if (phase !== 'loading') return; phase = 'failed'; clearTimeout(timer); reject(e || {}); };
+                unsubList.push(ref.onSnapshot({ includeMetadataChanges: true }, snap => {
+                    if (phase === 'live') return onLive(snap);
+                    if (phase !== 'loading' || snap.metadata.fromCache) return;
+                    phase = 'live'; clearTimeout(timer); resolve(snap);
+                }, fail));
+            });
+        }
         function refreshAfterRemote() {
             renderLeaderboard();
             if (document.getElementById('admin-page').classList.contains('hidden')) return;
@@ -970,24 +1032,7 @@
         }
         function onStudentsRemote(snap) {
             if (snap.metadata.hasPendingWrites) return;   // our own writes still travelling; the confirmed copy follows
-            const v = mapFromSnap(snap);
-            let changed = false;
-            for (const k in v) if (syncedStudents[k] !== v[k]) changed = true;
-            for (const k in syncedStudents) if (!(k in v)) changed = true;
-            if (!changed) return;
-            syncedStudents = v;
-            students = sortStudents(Object.values(v).map(t => parseJ(t, null)).filter(Boolean));
-            refreshAfterRemote();
-        }
-        function onLedgerRemote(snap) {
-            if (snap.metadata.hasPendingWrites) return;
-            const v = mapFromSnap(snap);
-            let changed = false;
-            for (const k in v) if (syncedLedger[k] !== v[k]) changed = true;
-            for (const k in syncedLedger) if (!(k in v)) changed = true;
-            if (!changed) return;
-            syncedLedger = v; ledgerCache = {};
-            for (const c in v) { const r = parseJ(v[c], null); if (r) ledgerCache[c] = r; }
+            if (loadStudentBlocks(snap)) refreshAfterRemote();
         }
         // If the registered admin who is logged in on THIS device no longer exists in the shared admin list
         // (deleted from any other device), sign them out immediately. Guests are not in the list and are unaffected.
@@ -998,21 +1043,10 @@
             performAdminLogout();
             alertAfterPaint('Your admin profile was deleted. You have been signed out.');
         }
-        function onOrgRemote(snap) {
-            if (snap.metadata.hasPendingWrites) return;
-            const v = snap.data() || {}; orgPublic = v;
-            const d = v.lastResetDate || 'Never'; if (d !== lastResetDate) { lastResetDate = d; updateLastReset(); }
-        }
         function refreshAdminLists() {                       // the admin list changed on another device: redraw lists that are on screen
             const shown = id => { const e = document.getElementById(id); return !!e && !e.classList.contains('hidden'); };
             if (shown('admin-login-page') && !guestPending) adminLoginLiveSearch();
             if (shown('admin-profiles-page') && activeAdminKey === null) adminProfilesLiveSearch();
-        }
-        function onPrivateRemote(snap) {
-            if (snap.metadata.hasPendingWrites || !snap.exists) return;
-            const a = parseJ((snap.data() || {}).admins, []);
-            if (!Array.isArray(a) || JSON.stringify(a) === JSON.stringify(admins)) return;
-            admins = a; kickDeletedAdmin(); refreshAdminLists();
         }
 
         // ---- organisation login ----
@@ -1027,7 +1061,7 @@
             if (!pass) return orgError('Enter the passcode.');
             btn.disabled = true; document.getElementById('org-login-btn-label').innerHTML = dotsHtml('Checking');
             try {
-                if (pendingWrites > 0) await Promise.race([db.waitForPendingWrites(), new Promise(r => setTimeout(r, 4000))]).catch(() => {});
+                if (pendingWrites > 0) await Promise.race([settle(db), new Promise(r => setTimeout(r, 4000))]).catch(() => {});
                 // find which database holds this organisation (sign-in costs no reads); the one used last time is tried first
                 const order = shards.map((x, i) => i), last = parseInt(localStorage.getItem(SHARD_KEY), 10);
                 if (order.includes(last)) { order.splice(order.indexOf(last), 1); order.unshift(last); }
@@ -1043,23 +1077,13 @@
                 if (!signedIn) throw lastErr;
                 orgId = id;
                 document.getElementById('org-login-btn-label').innerHTML = dotsHtml('Loading data');
-                // ONE load only: the first snapshot of each live listener IS the initial load (it used to be read twice: get() + listener)
+                // ONE load only: the first snapshot of the live listener IS the initial load (one read per student document)
                 let first;
-                try {
-                    first = await attachOrgListeners();
-                    if (!first.org.exists) {
-                        // The login ignores letter case, but records are filed under the exact spelling they were created with. If nothing
-                        // is there, look for the same ID in capitals / lower case (before this, a school typing its ID in the other case saw an EMPTY organisation).
-                        const alts = [...new Set([id.toUpperCase(), id.toLowerCase()])].filter(v => v !== id);
-                        let found = null;
-                        for (const v of alts) { try { if ((await db.collection('orgs').doc(v).get()).exists) { found = v; break; } } catch (e) {} }
-                        if (found) { unsubs.forEach(u => { try { u(); } catch (_) {} }); unsubs = []; orgId = found; first = await attachOrgListeners(); }
-                    }
-                }
+                try { unsubs = []; first = await listen(stuCol(), onStudentsRemote, unsubs); }
                 catch (e) { unsubs.forEach(u => { try { u(); } catch (_) {} }); unsubs = []; await auth.signOut(); orgId = null; throw { code: e && e.code === 'permission-denied' ? 'ps/inactive' : 'auth/network-request-failed' }; }
                 localStorage.setItem(ORG_PASS_KEY, pass); localStorage.setItem(SHARD_KEY, String(shardIdx));
                 orgPassMem = pass;
-                startOrg(first.org.data() || {}, mapFromSnap(first.students));
+                startOrg(first);
             } catch (e) {
                 const c = (e && e.code) || '';
                 if (c !== 'auth/network-request-failed' && c !== 'auth/too-many-requests') localStorage.removeItem(ORG_PASS_KEY);   // a saved passcode that no longer works is forgotten
@@ -1070,29 +1094,10 @@
                 document.getElementById('org-pass-input').select();
             } finally { btn.disabled = false; document.getElementById('org-login-btn-label').textContent = 'Login'; }
         }
-        // Opens the live listeners of the READ-ONLY part: the student list and the public organisation record. Resolves with
-        // their first (server) snapshots; afterwards each change on any device arrives as the changed documents only.
-        // Coupons and the admin list are NOT loaded here: they are loaded after the Master Passcode succeeds (attachAdminListeners).
-        function attachOrgListeners() {
-            return new Promise((resolve, reject) => {
-                const first = {}; let phase = 'loading';
-                const timer = setTimeout(() => fail({ code: 'unavailable' }), 20000);
-                const fail = e => { if (phase !== 'loading') return; phase = 'failed'; clearTimeout(timer); reject(e || {}); };
-                const wire = (name, ref, live) => ref.onSnapshot({ includeMetadataChanges: true }, snap => {
-                    if (phase === 'live') return live(snap);
-                    if (phase !== 'loading' || snap.metadata.fromCache) return;
-                    first[name] = snap;
-                    if (first.students && first.org) { phase = 'live'; clearTimeout(timer); resolve(first); }
-                }, fail);
-                unsubs = [wire('students', orgDoc().collection('students'), onStudentsRemote),
-                          wire('org', orgDoc(), onOrgRemote)];
-            });
-        }
-        function startOrg(v, sMap) {
-            syncedStudents = sMap;
-            students = sortStudents(Object.values(sMap).map(t => parseJ(t, null)).filter(Boolean));
-            admins = []; syncedLedger = {}; ledgerCache = {}; orgPublic = v; orgMasterPasscode = '';
-            lastResetDate = v.lastResetDate || 'Never';
+        function startOrg(snap) {
+            syncedStudents = {}; stuEnc = {}; stuLoc = {}; students = [];
+            loadStudentBlocks(snap);                    // the students and the last reset date
+            admins = []; syncedLedger = {}; ledgerCache = {}; cLoc = {}; orgMasterPasscode = '';
             orgReady = true;
             localStorage.setItem(ORG_ID_KEY, orgId);
             document.getElementById('org-pass-input').value = '';
@@ -1107,7 +1112,7 @@
         function orgLogout() {
             unsubs.forEach(u => { try { u(); } catch (e) {} }); unsubs = [];
             orgReady = false; orgId = null;
-            students = []; admins = []; ledgerCache = {}; syncedStudents = {}; syncedLedger = {}; lastResetDate = 'Never'; activeID = null;
+            students = []; admins = []; ledgerCache = {}; syncedStudents = {}; syncedLedger = {}; stuEnc = {}; stuLoc = {}; cLoc = {}; lastResetDate = 'Never'; activeID = null;
             orgPassMem = ''; profileTok++;
             document.getElementById('org-badge').classList.add('hidden');
             document.getElementById('org-exit-btn').classList.add('hidden');
@@ -1115,7 +1120,7 @@
             ['profile-modal', 'redeem-modal', 'rec-modal', 'rec-success-modal', 'qr-modal', 'scan-modal'].forEach(i => { const el = document.getElementById(i); if (el) el.classList.add('hidden'); });
             performAdminLogout();
             const exitAuth = auth, exitDb = db;
-            if (exitAuth) Promise.race([exitDb.waitForPendingWrites(), new Promise(r => setTimeout(r, 5000))]).catch(() => {}).then(() => { if (!orgReady || auth !== exitAuth) exitAuth.signOut(); });   // let unsent saves finish first
+            if (exitAuth) Promise.race([settle(exitDb), new Promise(r => setTimeout(r, 5000))]).catch(() => {}).then(() => { if (!orgReady || auth !== exitAuth) exitAuth.signOut(); });   // let unsent saves finish first
             renderLeaderboard(); updateLastReset();
             document.querySelectorAll('#user-page, #admin-page, #admin-register-page, #admin-create-page, #admin-login-page, #admin-profiles-page').forEach(p => p.classList.add('hidden'));
             document.getElementById('nav-right').classList.add('hidden');
@@ -1134,46 +1139,92 @@
             try { await attachAdminListeners(); }
             catch (e) { endAdminSession(); throw e; }
         }
-        // Loads the admin list and the coupon ledger (first snapshots = the load), then keeps them live while the session lasts.
-        function attachAdminListeners() {
-            return new Promise((resolve, reject) => {
-                const first = {}; let phase = 'loading';
-                const timer = setTimeout(() => fail({ code: 'unavailable' }), 20000);
-                const fail = e => { if (phase !== 'loading') return; phase = 'failed'; clearTimeout(timer); reject(e || {}); };
-                const wire = (name, ref, live) => ref.onSnapshot({ includeMetadataChanges: true }, snap => {
-                    if (phase === 'live') return live(snap);
-                    if (phase !== 'loading' || snap.metadata.fromCache) return;
-                    first[name] = snap;
-                    if (first.priv && first.ledger) { phase = 'live'; clearTimeout(timer); adminLoaded(first); resolve(); }
-                }, fail);
-                adminUnsubs = [wire('priv', privDoc(), onPrivateRemote), wire('ledger', orgDoc().collection('ledger'), onLedgerRemote)];
-            });
-        }
-        function adminLoaded(first) {
-            let list = null;
-            if (first.priv.exists) list = parseJ((first.priv.data() || {}).admins, []);
-            else if (typeof orgPublic.admins === 'string') {
-                // one-time move from the old layout, where the admin list and the Master Passcode sat in the main record that every login can read
-                list = parseJ(orgPublic.admins, []);
-                cloudWrite([{ ref: privDoc(), data: { admins: orgPublic.admins }, merge: true },
-                            { ref: orgDoc(), data: { admins: firebase.firestore.FieldValue.delete(), masterPasscode: firebase.firestore.FieldValue.delete() }, merge: true }]);
-            }
-            admins = Array.isArray(list) ? list : [];
-            syncedLedger = mapFromSnap(first.ledger); ledgerCache = {};
-            for (const c in syncedLedger) { const r = parseJ(syncedLedger[c], null); if (r) ledgerCache[c] = r; }
+        // Loads the admin list and the coupons (the first snapshot of the vault = the load: one read per document), then keeps them live.
+        async function attachAdminListeners() {
+            adminUnsubs = [];
+            applyVault(await listen(vaultCol(), onVaultRemote, adminUnsubs));
             Coupons.sweep();
+        }
+        // Reads the vault documents (admin list a1.., coupons c1..). Only documents whose stored text changed are decompressed again.
+        function applyVault(snap) {
+            const got = []; snap.forEach(d => got.push({ id: d.id, z: (d.data() || {}).d }));
+            const open = x => {
+                if (typeof x.z !== 'string') return null;
+                const old = vaultSeen[x.id]; if (old && old.z === x.z) return old.txt;
+                try { const txt = unzip(x.z); vaultSeen[x.id] = { z: x.z, txt }; return txt; } catch (e) { console.error('Unreadable vault document: ' + x.id, e); return null; }
+            };
+            const list = [], codes = {}, loc = {}, byNo = (p, q) => +p.id.slice(1) - +q.id.slice(1);
+            for (const x of got.filter(x => x.id[0] === 'a').sort(byNo)) { const t = open(x); const a = t ? parseJ(t, []) : []; if (Array.isArray(a)) list.push(...a); }
+            for (const x of got.filter(x => x.id[0] === 'c')) { const t = open(x); const o = t ? parseJ(t, {}) : {}; for (const c in o) { codes[c] = JSON.stringify(o[c]); loc[c] = x.id; } }
+            for (const id in vaultSeen) if (!got.some(x => x.id === id)) delete vaultSeen[id];
+            if (JSON.stringify(list) !== JSON.stringify(admins)) { admins = list; kickDeletedAdmin(); refreshAdminLists(); }
+            cLoc = loc;
+            let changed = false;
+            for (const c in codes) if (syncedLedger[c] !== codes[c]) changed = true;
+            for (const c in syncedLedger) if (!(c in codes)) changed = true;
+            if (!changed) return;
+            syncedLedger = codes; ledgerCache = {};
+            for (const c in codes) { const r = parseJ(codes[c], null); if (r) ledgerCache[c] = r; }
+        }
+        function onVaultRemote(snap) {
+            if (snap.metadata.hasPendingWrites || vaultJobs) return;   // our own saves still travelling: the confirmed copy follows
+            applyVault(snap);
         }
         function endAdminSession() {
             adminUnsubs.forEach(u => { try { u(); } catch (e) {} }); adminUnsubs = [];
-            const was = adminActive; adminActive = false;
-            admins = []; ledgerCache = {}; syncedLedger = {}; orgMasterPasscode = '';        // admin data does not stay in memory after sign-out
+            const was = adminActive; adminActive = false; vaultSeen = {};
+            admins = []; ledgerCache = {}; syncedLedger = {}; cLoc = {}; orgMasterPasscode = '';        // admin data does not stay in memory after sign-out
             if (!was) return;
             // back to the read-only organisation login, once unsent saves (made with admin rights) have been delivered
             queueAuth(async () => {
-                await Promise.race([db.waitForPendingWrites(), new Promise(r => setTimeout(r, 8000))]).catch(() => {});
+                await Promise.race([settle(db), new Promise(r => setTimeout(r, 8000))]).catch(() => {});
                 if (adminActive || !orgReady) return;
                 try { await auth.signInWithEmailAndPassword(orgEmailFor(orgId), orgPassMem); } catch (e) { console.warn('Could not return to the read-only login.', e); }
             });
+        }
+
+        // Coupon saves are transactions, prepared one after another; the sign-out waits for them (settle) before it drops the admin rights.
+        function vaultJob(fn, onFail) {
+            pendingWrites++; vaultJobs++; setSync('saving');
+            vaultQueue = vaultQueue.then(fn).then(
+                () => { pendingWrites--; vaultJobs--; setSync(pendingWrites ? 'saving' : 'ok'); },
+                e => { pendingWrites--; vaultJobs--; setSync('error'); console.error('Cloud save failed, save file to prevent data loss.', e); if (onFail) onFail(); });
+        }
+        const settle = d => vaultQueue.then(() => d.waitForPendingWrites());   // everything saved so far (also coupon transactions still running) has reached the cloud
+
+        // Admin list: 250 admins per document (a1, a2, ...). Only the documents whose content changed are written.
+        function saveAdmins() {
+            if (!orgReady || !adminActive) return;
+            const col = vaultCol(), ops = [], was = {}, n = Math.max(1, Math.ceil(admins.length / BLOCK_ADMINS));
+            for (let i = 0; i < n; i++) {
+                const id = 'a' + (i + 1), txt = JSON.stringify(admins.slice(i * BLOCK_ADMINS, (i + 1) * BLOCK_ADMINS)), old = vaultSeen[id];
+                if (old && old.txt === txt) continue;
+                const z = zip(txt); was[id] = old; vaultSeen[id] = { z, txt }; ops.push({ ref: col.doc(id), data: { d: z } });
+            }
+            for (const id in vaultSeen) if (id[0] === 'a' && +id.slice(1) > n) { was[id] = vaultSeen[id]; delete vaultSeen[id]; ops.push({ ref: col.doc(id), del: true }); }
+            const undo = () => { for (const id in was) if (was[id]) vaultSeen[id] = was[id]; else delete vaultSeen[id]; };
+            cloudWrite(ops, undo);
+        }
+        // Coupons: 2500 per document (c1, c2, ...). One document holds many coupons and several devices may change it at the same moment,
+        // so a change is applied inside a transaction: read the current document, apply ONLY the changed coupons, write it back.
+        function saveLedgerCloud(cur) {
+            const prev = syncedLedger, d = db, col = vaultCol(), by = {};
+            const slot = c => by[cLoc[c]] || (by[cLoc[c]] = { put: {}, gone: [] });
+            for (const c in cur) if (prev[c] !== cur[c]) { if (!cLoc[c]) cLoc[c] = pickBlock('c', cLoc, BLOCK_COUPONS); slot(c).put[c] = cur[c]; }
+            for (const c in prev) if (!(c in cur) && cLoc[c]) slot(c).gone.push(c);
+            syncedLedger = cur;
+            const ids = Object.keys(by); if (!ids.length) return;
+            vaultJob(async () => {
+                for (const id of ids) {
+                    await d.runTransaction(async tx => {
+                        const ref = col.doc(id), snap = await tx.get(ref), have = snap.exists ? (snap.data() || {}).d : null;
+                        const obj = have ? parseJ(unzip(have), {}) : {};
+                        for (const c in by[id].put) obj[c] = parseJ(by[id].put[c], null);
+                        by[id].gone.forEach(c => delete obj[c]);
+                        tx.set(ref, { d: zip(JSON.stringify(obj)) });
+                    });
+                }
+            }, () => ids.forEach(id => Object.keys(by[id].put).concat(by[id].gone).forEach(c => { if (c in prev) syncedLedger[c] = prev[c]; else delete syncedLedger[c]; })));
         }
 
         // ---- backup: export everything of this organisation to a file on this device, and load it back ----
@@ -1210,7 +1261,7 @@
                 Coupons.saveLedger(lg);
                 lastResetDate = d.lastResetDate || 'Never';
                 activeID = null;
-                saveAdmins(); dbSet('lastResetDate', lastResetDate); save();
+                saveAdmins(); saveResetDate(lastResetDate); save();
                 performAdminLogout();                       // signs out to the Rankings page
                 applyTheme(); updateLastReset();
                 alertAfterPaint(`Backup loaded: ${students.length} students, ${admins.length} admins. You have been signed out.`);
@@ -1420,8 +1471,7 @@
             ledgerCache = l;
             if (!orgReady || !adminActive) return;
             const cur = {}; for (const c in l) cur[c] = JSON.stringify(l[c]);
-            const prev = syncedLedger, u = pushDiff('ledger', cur, prev); syncedLedger = cur;
-            cloudWrite(u, ops => rollbackSynced(syncedLedger, prev, ops || u));
+            saveLedgerCloud(cur);
         };
         const clean = (v, n) => v.toLowerCase().replace(/[^a-z]/g, '').padEnd(n, 'x').slice(0, n);
         const stamp = ms => { const d = new Date(ms); return `${pad(d.getDate(),2)}/${pad(d.getMonth()+1,2)}/${d.getFullYear()} ${pad(d.getHours(),2)}:${pad(d.getMinutes(),2)}`; };
@@ -2395,8 +2445,8 @@
         function save() {
             if (orgReady && adminActive) {
                 const cur = {}; students.forEach(s => { cur[sKey(s.id)] = JSON.stringify(s); });
-                const prev = syncedStudents, u = pushDiff('students', cur, prev); syncedStudents = cur;
-                cloudWrite(u, ops => rollbackSynced(syncedStudents, prev, ops || u));
+                const prev = syncedStudents, ops = studentOps(cur, prev); syncedStudents = cur;
+                cloudWrite(ops, failed => rollbackStudents(prev, failed || ops));
             }
             renderLeaderboard();
         }
@@ -2458,7 +2508,20 @@
 		    }
 		    Busy.end(busy); adminGateBusy = false;
 		    if (problem) return alert(problem);
+		    if (!admins.length) firstAdminSetup();   // a brand-new organisation: create its first admin
 		    showPage('admin-login-page');
+		}
+
+		// First visit of a new organisation (no admin exists yet): create its first admin. The Master Passcode is the password of the admin login.
+		function firstAdminSetup() {
+		    alert(`Organisation ${orgId} has no admin yet. Create the first admin now.`);
+		    const fname = (prompt('First admin - first name:') || '').trim().slice(0, 30);
+		    const lname = (prompt('First admin - last name:') || '').trim().slice(0, 30);
+		    const year = (prompt('First admin - birth year (YYYY):') || '').trim();
+		    if (!fname || !lname || !/^\d{4}$/.test(year) || +year > new Date().getFullYear()) return alert('A first name, a last name and a valid 4-digit birth year are needed. Nothing was created; open Master Access again to retry.');
+		    const pass = fname.charAt(0).toUpperCase() + '@' + year;
+		    admins = [{ fname, lname, year, pass }]; saveAdmins(); refreshAdminLists();
+		    alert(`First admin created.\n\n${fname} ${lname} (${year})\nAdmin passcode: ${pass}\n\nLog in with it now; you can change it later in Admin Profiles.`);
 		}
 
 		let guestPending = false;   // true once guest mode has been triggered once (hides Year/Passcode)
@@ -2708,7 +2771,7 @@
                     // and the notice appears only after the delete has reached the cloud.
                     if (self) {
                         performAdminLogout();
-                        Promise.race([db.waitForPendingWrites(), new Promise(r => setTimeout(r, 4000))]).catch(() => {})
+                        Promise.race([settle(db), new Promise(r => setTimeout(r, 4000))]).catch(() => {})
                             .then(() => alertAfterPaint("Your own admin profile was deleted. You have been logged out."));
                     }
                 }
@@ -2901,7 +2964,7 @@
 		    lastResetDate = getFormattedDate();
 		    updateLastReset();
 		    save();
-		    dbSet('lastResetDate', lastResetDate);   // after the scores, so the date never runs ahead of them
+		    saveResetDate(lastResetDate);   // after the scores, so the date never runs ahead of them
 		    activeID ? updatePanel() : adminLiveSearch();
 		}
 
@@ -3431,7 +3494,7 @@
         function performAdminLogout() {
             // Clear any active automated timer countdowns
             clearTimeout(inactivityTimer);
-            endAdminSession();                       // back to the read-only login; admin list + coupons leave memory
+            endAdminSession();                       // the vault is locked again; admin list + coupons leave memory
 			closeProfile();
             // Hard wipe admin validation state flags
             loggedInAdmin = "";
@@ -3541,7 +3604,7 @@
             });
 
             Coupons.sweep();
-            setInterval(Coupons.sweep, 60000);
+            setInterval(Coupons.sweep, 180000);
             applyTheme();
             renderLeaderboard();
             updateStudentProfilePermissions();
