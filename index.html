@@ -99,10 +99,12 @@
             #leaderboard { height: 56vh !important; min-height: 320px; }
             #leaderboard .front-result-btn { padding: .55rem .7rem !important; margin-bottom: .35rem !important; gap: .5rem; }
             #leaderboard .front-result-btn > div:first-child { gap: .6rem !important; min-width: 0; flex: 1 1 auto; }
-            #leaderboard .front-result-btn > div:first-child > div { height: 2.25rem !important; width: 2.25rem !important; font-size: .9rem !important; }
+            #leaderboard .front-result-btn > div:first-child > div:first-child { height: 2.25rem !important; width: 2.25rem !important; font-size: .9rem !important; }
+            #leaderboard .front-result-btn > div:first-child > div:last-child { min-width: 0; }          /* id + tier badge underneath */
+            #leaderboard .front-result-btn > div:first-child > div:last-child span { font-size: 9px !important; padding: .15rem .45rem !important; }
             #leaderboard .front-result-btn h4 { font-size: 1.05rem !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
             #leaderboard .front-result-btn > div:last-child > div:first-child { font-size: 1.35rem !important; margin-bottom: .15rem !important; gap: .3rem !important; }
-            #leaderboard .front-result-btn > div:last-child > div:first-child span { font-size: 1.1rem !important; }
+            #leaderboard .front-result-btn > div:last-child > div:first-child .coin-slot { font-size: 1.9rem !important; width: calc(3.4rem * var(--ps-img)); height: calc(2.5rem * var(--ps-img)); }   /* the coin pictures are sized from this */
             #user-page .lg\:col-span-1 > div { padding: 1rem !important; }
             #user-page .lg\:col-span-1 h3 { font-size: 1rem !important; margin-bottom: .75rem !important; }
 
@@ -207,11 +209,14 @@
         }
 
         /* ---- SVG icons (files sit next to index.html) ---- */
+        /* PICTURE SIZE: one number scales every coin, tier icon and other icon. 1 = the old size. Tablets and desktops +10%, phones (under 768px) +25% */
+        :root { --ps-img: 1.1; }
+        @media (max-width: 767px) { :root { --ps-img: 1.25; } }
         /* coloured icons (tiers, delete, edit password, redeem): plain images, scaled to the text next to them */
-        .ps-ico { display:inline-block; width:1.25em; height:1.25em; object-fit:contain; vertical-align:-0.25em; flex-shrink:0; }
+        .ps-ico { display:inline-block; width:calc(1.25em * var(--ps-img)); height:calc(1.25em * var(--ps-img)); object-fit:contain; vertical-align:-0.25em; flex-shrink:0; }
         /* black icons: painted with the surrounding text colour, so they turn white on dark backgrounds automatically
            (and red/green when given text-red-500 / text-green-600) */
-        .ps-mono { display:inline-block; width:1em; height:1em; vertical-align:-0.14em; flex-shrink:0; background-color:currentColor;
+        .ps-mono { display:inline-block; width:calc(1em * var(--ps-img)); height:calc(1em * var(--ps-img)); vertical-align:-0.14em; flex-shrink:0; background-color:currentColor;
                    -webkit-mask:var(--m) center/contain no-repeat; mask:var(--m) center/contain no-repeat; }
         .ico-darkmodeicon   { --m:url("darkmodeicon.svg"); }
         .ico-lightmodeicon  { --m:url("lightmodeicon.svg"); }
@@ -226,13 +231,13 @@
         .busy-wash { position:absolute; inset:0; background:rgba(255,255,255,.6);
                      -webkit-backdrop-filter:blur(2px) brightness(1.18) saturate(1.1); backdrop-filter:blur(2px) brightness(1.18) saturate(1.1); }
         .busy-box { position:relative; display:flex; flex-direction:column; align-items:center; }
-        .coin-stage { width:150px; height:150px; perspective:760px; }
+        .coin-stage { width:calc(150px * var(--ps-img)); height:calc(150px * var(--ps-img)); perspective:760px; }
         .coin-tilt { width:100%; height:100%; transform-style:preserve-3d; transform:rotateX(-14deg); }
         .coin-spin { position:relative; width:100%; height:100%; transform-style:preserve-3d; animation:coin-spin 1.7s linear infinite; will-change:transform; }
         @keyframes coin-spin { to { transform:rotateY(360deg); } }
         /* the edge of the coin: thin discs in Coin1's rim colours */
         .coin-slice { position:absolute; inset:1px; border-radius:50%; background:linear-gradient(90deg,#8a5a08,#e6b520 30%,#fdd427 52%,#d9a21a 74%,#98610a); }
-        .coin-stage { --S:150px; }
+        .coin-stage { --S:calc(150px * var(--ps-img)); }
         .coin-face { position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; background-size:100% 100%; background-repeat:no-repeat; }
         .coin-front { background-image:url("Coin1.png"); }
         /* Coin1back.png is 446x446 with the coin at x3 y1, 443 wide: scaled and shifted so the coin fills the face */
@@ -240,13 +245,13 @@
         /* if the coin pictures are missing nothing is drawn: only the loading text shows */
         .busy-box:not(.has-coin) .coin-stage, .busy-box:not(.has-coin) .coin-shadow { display:none; }
         .busy-box:not(.has-coin) .busy-text { margin-top:0; }
-        /* small coin pictures inside text (Coin1 = one coin, Coin2 = a stack, Coin3 = several stacks); background-image + crop set per picture in JS */
+        /* small coin pictures inside text: Coin1 everywhere, the stacks (Coin2/Coin3) only in the main leaderboard rows; background-image + crop set per picture in JS */
         /* leaderboard rows: one fixed size for everybody; the coin picture lives in a fixed slot so a stack never makes a row taller */
-        .coin-slot { display:inline-flex; align-items:center; justify-content:center; height:2.9rem; width:4.2rem; flex-shrink:0; }
+        .coin-slot { display:inline-flex; align-items:center; justify-content:center; height:calc(2.9rem * var(--ps-img)); width:calc(3.7rem * var(--ps-img)); flex-shrink:0; }
         .coin-ico { display:inline-block; height:1em; vertical-align:-0.18em; background-repeat:no-repeat; flex-shrink:0; }
         .coin-front { transform:translateZ(7px); }
         .coin-back  { transform:rotateY(180deg) translateZ(7px); }
-        .coin-shadow { width:110px; height:14px; margin-top:6px; border-radius:50%; background:radial-gradient(closest-side,rgba(120,70,0,.38),rgba(120,70,0,0)); animation:coin-shadow 1.7s linear infinite; }
+        .coin-shadow { width:calc(110px * var(--ps-img)); height:14px; margin-top:6px; border-radius:50%; background:radial-gradient(closest-side,rgba(120,70,0,.38),rgba(120,70,0,0)); animation:coin-shadow 1.7s linear infinite; }
         @keyframes coin-shadow { 0%,50%,100% { transform:scaleX(1); } 25%,75% { transform:scaleX(.82); } }
         .busy-text { margin-top:14px; font:800 15px/1 system-ui,-apple-system,"Segoe UI",sans-serif; letter-spacing:.24em; text-transform:uppercase; color:#7c2d12; }
         .bdots { display:inline-flex; align-items:flex-end; gap:3px; margin-left:4px; height:1em; }
@@ -269,7 +274,7 @@
             <!-- ##### SETTINGS ICON: upload your settings .svg to GitHub and put its path in the src below.
                  The gear emoji shows until the image loads. The "invert" class turns a dark svg white; delete it if your svg is already light. -->
             <button type="button" id="settings-btn" onclick="openSettings()" aria-label="Settings" title="Settings" class="w-11 h-11 shrink-0 rounded-full hover:bg-red-800 transition flex items-center justify-center bg-black/30 border border-red-900 shadow-inner focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
-                <img src="settingsicon.svg" alt="" class="w-6 h-6 invert" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'">
+                <img src="settingsicon.svg" alt="" class="w-6 h-6 invert" style="width:calc(1.5rem * var(--ps-img));height:calc(1.5rem * var(--ps-img))" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'">
                 <span style="display:none" class="text-amber-100 text-xl leading-none">⚙️</span>
             </button>
         </div>
@@ -833,13 +838,12 @@
         const coinLevel = p => p >= CONFIG.TIERS.PLATINUM ? 3 : p >= CONFIG.TIERS.GOLD ? 2 : 1;      // up to Silver: Coin1, Gold: Coin2, Platinum: Coin3
         const coinImg = (lvl, em) => {
             const c = COIN_FILES[lvl], px = c.w === c.cw ? 0 : c.x / (c.w - c.cw) * 100, py = c.h === c.ch ? 0 : c.y / (c.h - c.ch) * 100;
-            return `<span class="coin-ico" role="img" aria-label="coins" style="height:${em}em;aspect-ratio:${c.cw}/${c.ch};background-image:url(${c.file});background-size:${(c.w / c.cw * 100).toFixed(2)}% ${(c.h / c.ch * 100).toFixed(2)}%;background-position:${px.toFixed(2)}% ${py.toFixed(2)}%"></span>`;
+            return `<span class="coin-ico" role="img" aria-label="coins" style="height:calc(${em}em * var(--ps-img));aspect-ratio:${c.cw}/${c.ch};background-image:url(${c.file});background-size:${(c.w / c.cw * 100).toFixed(2)}% ${(c.h / c.ch * 100).toFixed(2)}%;background-position:${px.toFixed(2)}% ${py.toFixed(2)}%"></span>`;
         };
-        const coinIcon = em => coinImg(1, em || 1);                                // small spots (inside sentences, lists): always the single coin
-        const coinByPoints = (points, em) => { const l = coinLevel(points); return coinImg(l, l === 1 ? em : em * 1.55); };
-        const coinSlot = points => { const l = coinLevel(points); return `<span class="coin-slot" style="font-size:2.3rem">${coinImg(l, l === 1 ? 0.85 : 1.15)}</span>`; };   // fixed-size slot for the rows   // roomy spots: gold and platinum get the bigger pictures
+        const coinIcon = em => coinImg(1, em || 1);                                // everywhere except the leaderboard rows: always the single coin (Coin1)
+        const coinSlot = points => { const l = coinLevel(points); return `<span class="coin-slot" style="font-size:2.3rem">${coinImg(l, l === 1 ? 0.85 : 1.15)}</span>`; };   // leaderboard rows ONLY: fixed-size slot, gold and platinum show the stack picturestures
         // ===== ICONS: the svg files sit next to index.html =====
-        const tierIcon = (tier, size) => `<img src="${String(tier).toLowerCase()}tier.svg" alt="" class="ps-ico"${size ? ` style="width:${size}em;height:${size}em"` : ''}>`;   // coloured tier icons
+        const tierIcon = (tier, size) => `<img src="${String(tier).toLowerCase()}tier.svg" alt="" class="ps-ico"${size ? ` style="width:calc(${size}em * var(--ps-img));height:calc(${size}em * var(--ps-img))"` : ''}>`;   // coloured tier icons
         const monoIcon = (name, cls) => `<span class="ps-mono ico-${name}${cls ? ' ' + cls : ''}" aria-hidden="true"></span>`;                              // black icons: take the text colour
         // history line: the stored text keeps its leading "↩ " (other code matches on it); only what is drawn changes
         const reasonHtml = r => { const t = String(r == null ? '' : r); return t.indexOf('↩ ') === 0 ? monoIcon('couponrefund') + ' ' + esc(t.slice(2)) : esc(t); };
@@ -2417,7 +2421,7 @@
                 const cls = on ? 'bg-maroon text-white border-amber-500 shadow-inner'
                                : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border-stone-300 dark:border-stone-700 hover:border-amber-500';
                 return '<button type="button" data-mode="' + m + '" aria-pressed="' + on + '" onclick="settingsPickTheme(\'' + m + '\')" class="flex flex-col items-center justify-center gap-1 min-h-[4.25rem] px-1 py-3 rounded-xl border-2 font-black uppercase tracking-wider text-[11px] sm:text-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ' + cls + '">'
-                     + '<span class="ps-mono ico-' + icon + '" style="width:1.6rem;height:1.6rem" aria-hidden="true"></span><span>' + label + '</span></button>';
+                     + '<span class="ps-mono ico-' + icon + '" style="width:calc(1.6rem * var(--ps-img));height:calc(1.6rem * var(--ps-img))" aria-hidden="true"></span><span>' + label + '</span></button>';
             }).join('');
             const note = themeMode === 'system' ? 'Following your device: currently ' + (isDarkMode ? 'dark' : 'light') + '.' : '&nbsp;';
             // each document is a PDF that opens in a new tab, so nothing here touches the sign-in or the open session
@@ -3058,7 +3062,7 @@
             if(!s) return;
             document.getElementById('active-id-display').innerText = s.id;
             document.getElementById('active-points').innerText = s.points;
-                document.getElementById('active-coin').innerHTML = coinByPoints(s.points, 0.8);
+                document.getElementById('active-coin').innerHTML = coinIcon(0.8);
         }
 
         function addPts(n, reason) {
@@ -3279,13 +3283,15 @@
 		                    <div class="bg-amber-500 text-stone-900 font-black text-2xl rounded-full h-14 w-14 flex items-center justify-center shadow-lg border-2 border-white dark:border-stone-900 drop-shadow-md shrink-0">
 		                        #${s.globalRank}
 		                    </div>
-		                    <h4 class="font-black text-2xl text-maroon dark:text-amber-400 tracking-tight truncate">${esc(s.id)}</h4>
+		                    <div class="min-w-0 text-left">
+		                        <h4 class="font-black text-2xl text-maroon dark:text-amber-400 tracking-tight truncate">${esc(s.id)}</h4>
+		                        <div class="flex mt-1">${tierBadge}</div>
+		                    </div>
 		                </div>
 		                <div class="flex flex-col items-end justify-center shrink-0">
-		                    <div class="text-4xl font-black ${colorClass} drop-shadow-sm flex items-center gap-2 mb-1">
+		                    <div class="text-4xl font-black ${colorClass} drop-shadow-sm flex items-center gap-2">
 		                        ${s.points} ${coinSlot(s.points)}
 		                    </div>
-		                    ${tierBadge}
 		                </div>
 		            </button>`;
 		    }).join('');
@@ -3357,7 +3363,7 @@
 
             document.getElementById('modal-id').innerText = s.id;
             document.getElementById('modal-points').innerText = s.points;
-            document.getElementById('modal-coin').innerHTML = coinByPoints(s.points, 0.85);
+            document.getElementById('modal-coin').innerHTML = coinIcon(0.85);
             document.getElementById('modal-tier-text').innerHTML = getTierTextOnly(s.points);
 
             const safeHistory = s.history || [{ date: 'Unknown', reason: 'Legacy Data', change: s.points, totalAfter: s.points, admin: 'System' }];
