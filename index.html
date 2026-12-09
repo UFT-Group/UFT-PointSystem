@@ -1989,8 +1989,8 @@
         // sx/sy/sw/sh is each picture's real content area, so the empty margins around it are skipped.
         const QR_BRAND = {
             logo: { img: new Image(), file: 'UFT_Group_Logo_bg_ffffff.png', sx: 228, sy: 185, sw: 636, sh: 675 },
-            text: { img: new Image(), file: 'UFT_Group_text_bg_ffffff.png', sx: 154, sy: 1346, sw: 3598, sh: 1348 },
-            coin: { img: new Image(), file: 'Coin1.png', sx: 0, sy: 0, sw: 445, sh: 444 }            // goes in the middle of the QR code, in grey
+            text: { img: new Image(), file: 'UFT_Group_text_bg_ffffff.png', sx: 154, sy: 1346, sw: 899, sh: 337 },
+            coin: { img: new Image(), file: 'Coin1back.png', sx: 0, sy: 0, sw: 445, sh: 444 }            // goes in the middle of the QR code, in grey
         };
         Object.values(QR_BRAND).forEach(b => { b.img.src = b.file; });
         // A picture in grey, made once: pixels are converted by hand because canvas filters are not supported by every browser (Safari)
@@ -2023,18 +2023,20 @@
             };
             const ready = b => b.img.complete && b.img.naturalWidth > 0;
             const useImgs = withBrand !== false && ready(QR_BRAND.logo) && ready(QR_BRAND.text);
-            const LOGO_ROW = useImgs ? 46 : 0, SMALL_LOGO_H = 34;      // room above the code for the small UFT logo (bottom-right)
+
+	  		const LOGO_ROW = 0;
+			const INLINE_LOGO_H = 26;
+			const INLINE_TEXT_H = 24;	// room above the code for the small UFT logo (bottom-right)
             const blocks = [
                 { lines: [`${r.benefit} · ${r.req}`], font: 'bold 22px sans-serif', lh: 30 },
                 { lines: [`Student ${r.info.uid}`], font: '20px sans-serif', lh: 28 },
                 { lines: [`Valid until ${r.info.expires}`], font: '20px sans-serif', lh: 28 },
-                { lines: wrap(r.code, '16px monospace', maxW), font: '16px monospace', lh: 22, gap: 12 + LOGO_ROW, logoAbove: true }
-            ];
+				{ lines: wrap(r.code, '16px monospace', maxW), font: '16px monospace', lh: 22, gap: 12 },
+			];
             blocks[0].lines = wrap(blocks[0].lines[0], blocks[0].font, maxW);
             const textH = blocks.reduce((h, b) => h + b.lines.length * b.lh + (b.gap || 0), 0);
-            const wmW = 230, wmH = wmW * QR_BRAND.text.sh / QR_BRAND.text.sw;
-            const brandH = useImgs ? 14 + 32 + 4 + 18 + 4 + wmH : 66;           // room for the brand mark below the text
-            canvas.width = W; canvas.height = Math.ceil(pad + 40 + qrPx + 8 + textH + brandH + pad);
+			// room for the brand mark below the text
+            canvas.width = W; canvas.height = Math.ceil(pad const brandH = useImgs ? 14 + 36 : 50;+ 40 + qrPx + 8 + textH + brandH + pad);
             ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
             ctx.fillStyle = '#000'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
             ctx.font = 'bold 30px sans-serif'; ctx.fillText('COUPON', W / 2, pad);
@@ -2052,30 +2054,65 @@
             }
             let ty = oy + qrPx + 8;
             blocks.forEach(b => {
-                if (b.logoAbove && useImgs) {              // small UFT logo in grey, at the right-hand edge, just above the coupon's own code
-                    const L = QR_BRAND.logo, lh = SMALL_LOGO_H, lw = lh * L.sw / L.sh;
-                    ctx.drawImage(grayCanvasOf(L, 240), W - pad - lw, ty + (LOGO_ROW + 12 - lh) / 2, lw, lh);
-                }
+                
                 ty += b.gap || 0; ctx.font = b.font; b.lines.forEach(l => { ctx.fillText(l, W / 2, ty); ty += b.lh; });
             });
             // brand mark under the coupon text: PointSystem(TM) in bold, then "by" and the UFT Group picture on the next lines
-            ty += 14; ctx.fillStyle = '#000';
-            ctx.font = 'bold 28px sans-serif'; const bw1 = ctx.measureText('PointSystem').width;
-            ctx.font = 'bold 12px sans-serif'; const bw2 = ctx.measureText('TM').width;
-            if (useImgs) {
-                const T = QR_BRAND.text, x0 = W / 2 - (bw1 + 2 + bw2) / 2;
-                ctx.textAlign = 'left';
-                ctx.font = 'bold 28px sans-serif'; ctx.fillText('PointSystem', x0, ty);
-                ctx.font = 'bold 12px sans-serif'; ctx.fillText('TM', x0 + bw1 + 2, ty + 2);
-                ctx.textAlign = 'center'; ty += 32 + 4;
-                ctx.font = '600 15px sans-serif'; ctx.fillText('by', W / 2, ty); ty += 18 + 4;
-                ctx.drawImage(T.img, T.sx, T.sy, T.sw, T.sh, W / 2 - wmW / 2, ty, wmW, wmH);
-            } else {                                          // pictures missing or blocked: same mark as plain text
-                const bx = W / 2 - (bw1 + 2 + bw2) / 2; ctx.textAlign = 'left';
-                ctx.font = 'bold 26px sans-serif'; ctx.fillText('PointSystem', bx, ty);
-                ctx.font = 'bold 11px sans-serif'; ctx.fillText('TM', bx + bw1 + 2, ty + 1);
-                ctx.textAlign = 'center'; ctx.font = '600 15px sans-serif'; ctx.fillText('by UFT Group', W / 2, ty + 32);
-            }
+            // Inline branding: UFT logo | PointSystem™ | UFT Group text
+			ty += 14;
+			
+			const L = QR_BRAND.logo;
+			const T = QR_BRAND.text;
+			
+			ctx.textBaseline = 'top';
+			ctx.textAlign = 'left';
+			
+			const pointFont = 'bold 28px sans-serif';
+			const tmFont = 'bold 12px sans-serif';
+			
+			ctx.font = pointFont;
+			const pointW = ctx.measureText('PointSystem').width;
+			
+			ctx.font = tmFont;
+			const tmW = ctx.measureText('TM').width;
+			
+			const textW = pointW + 2 + tmW;
+			
+			const leftW = INLINE_LOGO_H * L.sw / L.sh;
+			const rightW = INLINE_TEXT_H * T.sw / T.sh;
+			
+			const gap = 10;
+			const totalW = leftW + gap + textW + gap + rightW;
+			const startX = (W - totalW) / 2;
+			
+			// Left: small UFT logo
+			ctx.drawImage(
+			    grayCanvasOf(L, 260),
+			    startX,
+			    ty + 3,
+			    leftW,
+			    INLINE_LOGO_H
+			);
+			
+			// Middle: PointSystem™
+			const textX = startX + leftW + gap;
+			
+			ctx.fillStyle = '#000';
+			ctx.font = pointFont;
+			ctx.fillText('PointSystem', textX, ty);
+			
+			ctx.font = tmFont;
+			ctx.fillText('TM', textX + pointW + 2, ty + 2);
+			
+			// Right: smaller UFT Group text image
+			ctx.drawImage(
+			    T.img,
+			    T.sx, T.sy, T.sw, T.sh,
+			    textX + textW + gap,
+			    ty + 4,
+			    rightW,
+			    INLINE_TEXT_H
+			);
             return canvas;
         }
 
