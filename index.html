@@ -164,7 +164,7 @@
             #profile-head p.text-4xl { font-size: 1.35rem !important; }
             #profile-head > div:last-child { gap: .5rem !important; flex-shrink: 0; }
             #profile-head button { width: 2.25rem !important; height: 2.25rem !important; font-size: 1rem !important; }
-            #modal-tier-text { width: auto !important; }
+            #profile-head { --tier-d: 2.25rem; }          /* the tier icon is as wide as the round close button: 2.5rem (w-10), 2.25rem on phones */
             #profile-body { display: block !important; overflow-y: auto !important; padding: .75rem !important; }
             #profile-body > div { height: auto !important; margin-bottom: .75rem; }
             #profile-body > div:first-child > div { height: 230px !important; flex: none !important; }     /* chart first, then the log */
@@ -671,11 +671,12 @@
         <div class="bg-orange-50 dark:bg-stone-900 w-full max-w-4xl rounded-3xl shadow-2xl overflow-hidden border-4 border-amber-500 flex flex-col max-h-[630px]" id="profile-box">
             <div id="profile-head" class="bg-maroon p-6 flex justify-between items-center border-b-4 border-amber-600 relative overflow-hidden">
                 <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4IiBoZWlnaHQ9IjgiPgo8cmVjdCB3aWR0aD0iOCIgaGVpZ2h0PSI4IiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9IjAuMDUiPjwvcmVjdD4KPC9zdmc+')] opacity-20"></div>
-                <div class="relative z-10">
-				    <h3 class="text-3xl font-black text-white tracking-tighter" id="modal-id">---</h3>
-				    <p class="text-amber-400 text-xs font-bold uppercase tracking-widest flex items-center gap-2">
-				        Active Profile <span id="modal-tier-text" class="inline-block w-44 text-left"></span>
-				    </p>
+                <div class="relative z-10 flex items-center gap-3">
+				    <span id="modal-tier-icon" class="shrink-0 inline-flex"></span>
+				    <div class="min-w-0">
+				        <h3 class="text-3xl font-black text-white tracking-tighter" id="modal-id">---</h3>
+				        <p class="text-amber-400 text-xs font-bold uppercase tracking-widest">Active Profile</p>
+				    </div>
 				</div>
                 <div class="text-right relative z-10 flex items-center gap-6">
                     <div>
@@ -3173,6 +3174,8 @@
 		    }
 		}
 
+		const tierNameOf = p => p >= CONFIG.TIERS.PLATINUM ? 'Platinum' : p >= CONFIG.TIERS.GOLD ? 'Gold' : p >= CONFIG.TIERS.SILVER ? 'Silver' : p > 0 ? 'Bronze' : p === 0 ? 'Neutral' : 'Negative';   // same thresholds as getTierBadge
+
 		function getTierTextOnly(points) {
 		    if (points >= CONFIG.TIERS.PLATINUM) return `- ${tierIcon('Platinum')} Platinum`;
 		    if (points >= CONFIG.TIERS.GOLD) return `- ${tierIcon('Gold')} Gold`;
@@ -3364,7 +3367,8 @@
             document.getElementById('modal-id').innerText = s.id;
             document.getElementById('modal-points').innerText = s.points;
             document.getElementById('modal-coin').innerHTML = coinIcon(0.85);
-            document.getElementById('modal-tier-text').innerHTML = getTierTextOnly(s.points);
+            const tn = tierNameOf(s.points);
+            document.getElementById('modal-tier-icon').innerHTML = `<img src="${tn.toLowerCase()}tier.svg" alt="${tn}" title="${tn}" style="width:var(--tier-d,2.5rem);height:var(--tier-d,2.5rem);object-fit:contain">`;
 
             const safeHistory = s.history || [{ date: 'Unknown', reason: 'Legacy Data', change: s.points, totalAfter: s.points, admin: 'System' }];
             document.getElementById('modal-history-list').innerHTML = '';
