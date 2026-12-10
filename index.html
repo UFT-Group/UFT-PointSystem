@@ -273,10 +273,12 @@
 			</div>
             <!-- ##### SETTINGS ICON: upload your settings .svg to GitHub and put its path in the src below.
                  The gear emoji shows until the image loads. The "invert" class turns a dark svg white; delete it if your svg is already light. -->
+            <div class="relative shrink-0" id="settings-anchor">
             <button type="button" id="settings-btn" onclick="openSettings()" aria-label="Settings" title="Settings" class="w-11 h-11 shrink-0 rounded-full hover:bg-red-800 transition flex items-center justify-center bg-black/30 border border-red-900 shadow-inner focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
                 <img src="settingsicon.svg" alt="" class="w-6 h-6 invert" style="width:calc(1.5rem * var(--ps-img));height:calc(1.5rem * var(--ps-img))" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'">
                 <span style="display:none" class="text-amber-100 text-xl leading-none">⚙️</span>
             </button>
+            </div>
         </div>
         
         <div id="admin-status-container" class="hidden text-xs font-black uppercase tracking-widest text-amber-400 bg-black/20 px-4 py-2 rounded-xl border border-amber-500/30">
@@ -790,7 +792,9 @@
         // ===== LOADING ANIMATION: white wash + spinning 3D gold coin + "Loading" with bouncing dots =====
         const dotsHtml = t => `${t}<span class="bdots" aria-hidden="true"><i></i><i></i><i></i></span>`;   // three bouncing dots after a label
         const Busy = (function () {
-            let count = 0, showTimer = null, hideTimer = null, watchdog = null, shown = false, built = false;
+            const MIN_SHOW = 450;                                    // once the coin is up it stays at least this long (no flashes)
+            const active = new Set();                                // tickets still working (a ticket is {done})
+            let showTimer = null, hideTimer = null, minTimer = null, watchdog = null, poll = null, frame = 0, shownAt = 0, lastT = null, shown = false, built = false;
             const el = () => document.getElementById('busy-overlay');
             function buildOnce() {                                   // the coin: 13 thin discs make its edge, two painted faces
                 if (built) return; built = true;
@@ -803,27 +807,58 @@
                 const load = f => new Promise(res => { const im = new Image(); im.onload = () => res(true); im.onerror = () => res(false); im.src = f; });
                 Promise.all([load('Coin1.png'), load('Coin1back.png')]).then(r => { if (r[0] && r[1]) document.querySelector('#busy-overlay .busy-box').classList.add('has-coin'); });
             }
+            // Start the coin, its shadow and the dots again from the beginning. Done every time the overlay appears (and whenever the coin is found
+            // standing still), because a browser can leave an animation stalled after a tab/app was in the background or the overlay was hidden.
+            function restartMotion() {
+                const o = el(), els = o.querySelectorAll('.coin-spin, .coin-shadow, .bdots i');
+                els.forEach(e => { e.style.animation = 'none'; }); void o.offsetWidth; els.forEach(e => { e.style.animation = ''; });
+                lastT = null;
+            }
+            function watchCoin() {                                   // while the overlay is up: if the coin is not turning, start it again
+                clearInterval(poll); lastT = null;
+                poll = setInterval(() => {
+                    if (!shown) return stopWatch();
+                    if (!el().querySelector('.busy-box').classList.contains('has-coin')) { lastT = null; return; }
+                    const a = document.getElementById('coin-spin').getAnimations().find(x => x.animationName === 'coin-spin'), t = a ? a.currentTime : null;
+                    if (!a || a.playState !== 'running' || (lastT !== null && t === lastT)) restartMotion(); else lastT = t;
+                }, 600);
+            }
+            function stopWatch() { clearInterval(poll); poll = null; lastT = null; }
+            function cancelFrame() { if (frame) { cancelAnimationFrame(frame); frame = 0; } }
             function reveal(label) {
-                buildOnce(); clearTimeout(hideTimer);
+                buildOnce(); clearTimeout(hideTimer); clearTimeout(minTimer); minTimer = null;
                 document.getElementById('busy-label').textContent = label || 'Loading';
-                const o = el(); o.classList.remove('hidden'); shown = true;
-                requestAnimationFrame(() => requestAnimationFrame(() => o.classList.add('on')));
-                clearTimeout(watchdog); watchdog = setTimeout(() => { count = 0; hide(); }, 45000);   // never leave the page locked behind the wash
+                const o = el(); o.classList.remove('hidden'); shown = true; shownAt = performance.now();
+                restartMotion();
+                cancelFrame(); frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => { frame = 0; if (shown) o.classList.add('on'); }); });   // fade in (never after a hide)
+                watchCoin();
+                clearTimeout(watchdog); watchdog = setTimeout(() => { active.forEach(t => { t.done = true; }); active.clear(); hide(); }, 45000);   // never leave the page locked behind the wash
             }
             function hide() {
-                clearTimeout(showTimer); showTimer = null; clearTimeout(watchdog);
-                if (!shown) return;
+                clearTimeout(showTimer); showTimer = null;
+                if (!shown) { cancelFrame(); return; }
+                const left = MIN_SHOW - (performance.now() - shownAt);
+                if (left > 0) { clearTimeout(minTimer); minTimer = setTimeout(() => { minTimer = null; if (!active.size) hide(); }, left); return; }
+                clearTimeout(watchdog); stopWatch(); cancelFrame();
                 shown = false; const o = el(); o.classList.remove('on');
                 hideTimer = setTimeout(() => { if (!shown) o.classList.add('hidden'); }, 260);
             }
             // start() returns a ticket; the overlay only appears if the work is still going after `delay` ms (quick jobs never flash it)
             function start(label, delay) {
-                const t = { done: false }; count++;
-                if (!shown && !showTimer) showTimer = setTimeout(() => { showTimer = null; if (count > 0) reveal(label); }, delay == null ? 200 : delay);
+                const t = { done: false }; active.add(t);
+                if (!shown && !showTimer) showTimer = setTimeout(() => { showTimer = null; if (active.size) reveal(label); }, delay == null ? 200 : delay);
                 return t;
             }
-            function end(t) { if (!t || t.done) return; t.done = true; count = Math.max(0, count - 1); if (!count) hide(); }
+            function end(t) { if (!t || t.done) return; t.done = true; active.delete(t); if (!active.size) hide(); }
             async function run(fn, label, delay) { const t = start(label, delay); try { return await fn(); } finally { end(t); } }
+            // back from the background / a restored page: make what is on screen match what the code believes, and get the coin turning
+            function reconcile() {
+                const o = el(); if (!o) return;
+                if (shown) { o.classList.remove('hidden'); o.classList.add('on'); restartMotion(); }
+                else { cancelFrame(); o.classList.remove('on'); o.classList.add('hidden'); if (active.size && !showTimer) reveal(); }
+            }
+            document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reconcile(); });
+            window.addEventListener('pageshow', reconcile);
             window.addEventListener('load', () => setTimeout(buildOnce, 500));   // paint the coin while the page is idle, so the first show is instant
             return { start, end, run };
         })();
@@ -2379,12 +2414,42 @@
         const settingsOpen = () => !settingsEl().classList.contains('hidden');
         const isRegisteredAdmin = () => !!loggedInAdmin && !!loggedInAdminProfile && !isGuestSession;   // guests do not get the manual
         const pdfReady = k => !!SETTINGS_PDFS[k] && SETTINGS_PDFS[k].indexOf('#####') !== 0;
-        function openSettings() {
+        // ===== FIRST-VISIT NOTE under the settings button =====
+        // localStorage "ps_visited": absent or 0 = new visitor, 1 = has been here before. A new visitor sees a small float under the settings button
+        // (also on the organisation login page) that closes by itself after 10 s or with its x. The value is set to 1 as soon as the site is opened.
+        const Welcome = (function () {
+            const KEY = 'ps_visited', SHOW_MS = 10000;
+            let box = null, timer = null;
+            const read = () => { try { return localStorage.getItem(KEY) === '1' ? 1 : 0; } catch (e) { return 0; } };
+            const write = v => { try { localStorage.setItem(KEY, String(v)); } catch (e) {} };
+            function hide() {
+                clearTimeout(timer); timer = null; if (!box) return;
+                const b = box; box = null; b.style.opacity = '0'; setTimeout(() => b.remove(), 220);
+            }
+            function start() {
+                const returning = read(); write(1);
+                const anchor = document.getElementById('settings-anchor'); if (returning || !anchor) return;
+                box = document.createElement('div'); box.id = 'welcome-float'; box.setAttribute('role', 'note');
+                box.className = 'absolute right-0 top-full mt-3 w-64 max-w-[80vw] p-3 pr-8 rounded-xl border-2 border-amber-400 bg-white dark:bg-stone-900 text-stone-800 dark:text-stone-100 text-xs font-semibold leading-snug shadow-2xl z-40 transition-opacity duration-200';
+                box.innerHTML = '<span aria-hidden="true" class="absolute -top-[7px] right-4 w-3 h-3 rotate-45 bg-white dark:bg-stone-900 border-l-2 border-t-2 border-amber-400"></span>'
+                    + 'You can set your preferences <button type="button" class="font-black text-maroon dark:text-amber-400 underline" onclick="openSettings()">Here</button>, '
+                    + 'and also have a look at our <button type="button" class="font-black text-maroon dark:text-amber-400 underline" onclick="openSettings(true)">Terms and Policies</button>.'
+                    + '<button type="button" aria-label="Close" onclick="Welcome.hide()" class="absolute top-1 right-1 w-6 h-6 rounded-full flex items-center justify-center text-stone-500 dark:text-stone-400 hover:bg-stone-200 dark:hover:bg-stone-700 font-black">✕</button>';
+                anchor.appendChild(box);
+                timer = setTimeout(hide, SHOW_MS);
+            }
+            return { start, hide };
+        })();
+        Welcome.start();
+
+        function openSettings(toDocs) {
+            Welcome.hide();
             SET.opener = document.activeElement;
             settingsEl().classList.remove('hidden');
             document.documentElement.classList.add('overflow-hidden');
             renderSettings();
             const sel = document.querySelector('#settings-body [aria-pressed="true"]'); if (sel) sel.focus({ preventScroll: true });
+            if (toDocs === true) { const d = document.getElementById('settings-docs'); if (d) d.scrollIntoView({ block: 'center' }); }   // from the first-visit note: show the terms and policies
         }
         function closeSettings(viaEscape) {
             settingsEl().classList.add('hidden');
@@ -2441,7 +2506,7 @@
                 '<p class="text-[11px] font-black uppercase tracking-widest text-stone-500 dark:text-stone-400 mb-2">Appearance</p>'
               + '<div class="grid grid-cols-3 gap-2" role="group" aria-label="Theme">' + themeBtns + '</div>'
               + '<p id="settings-theme-note" class="mt-2 text-xs text-stone-500 dark:text-stone-400 min-h-[1rem]">' + note + '</p>'
-              + '<div class="mt-5 flex flex-col gap-3">'
+              + '<div id="settings-docs" class="mt-5 flex flex-col gap-3">'
               + pdfRow('terms', 'Terms &amp; Conditions', '') + pdfRow('privacy', 'Privacy Policy', '') + manualRow + '</div>'
               + '<p id="settings-pdf-note" class="mt-3 text-xs font-bold text-red-600 dark:text-red-400 min-h-[1rem]"></p>';
         }
