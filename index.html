@@ -1984,13 +1984,14 @@
             rdReady(); document.getElementById('redeem-done').focus();
             copyRedeemCode();   // tries to copy straight away; the message under the code says whether it worked
         }
-        // Printable PNG: QR code on white, a short caption (student, benefit, expiry) and the code as text underneath
+        // Printable PNG, top to bottom: [UFT logo] PointSystem(TM) [UFT text] on one line (logo and text in grey), the QR code with the grey coin back in its
+        // middle, the details (benefit, student, expiry) and the coupon code
         // Pictures for the QR code's brand mark. They are drawn into the canvas, so they are loaded ahead of time (keep both files next to index.html).
         // sx/sy/sw/sh is each picture's real content area, so the empty margins around it are skipped.
         const QR_BRAND = {
             logo: { img: new Image(), file: 'UFT_Group_Logo_bg_ffffff.png', sx: 228, sy: 185, sw: 636, sh: 675 },
             text: { img: new Image(), file: 'UFT_Group_text_bg_ffffff.png', sx: 154, sy: 1346, sw: 3598, sh: 1348 },
-            coin: { img: new Image(), file: 'Coin1.png', sx: 0, sy: 0, sw: 445, sh: 444 }            // goes in the middle of the QR code, in grey
+            coin: { img: new Image(), file: 'Coin1back.png', sx: 0, sy: 0, sw: 0, sh: 0 }           // the whole picture (its size is read once loaded); goes in the middle of the QR code, in grey
         };
         Object.values(QR_BRAND).forEach(b => { b.img.src = b.file; });
         // A picture in grey, made once: pixels are converted by hand because canvas filters are not supported by every browser (Safari)
@@ -2023,59 +2024,53 @@
             };
             const ready = b => b.img.complete && b.img.naturalWidth > 0;
             const useImgs = withBrand !== false && ready(QR_BRAND.logo) && ready(QR_BRAND.text);
-            const LOGO_ROW = useImgs ? 46 : 0, SMALL_LOGO_H = 34;      // room above the code for the small UFT logo (bottom-right)
             const blocks = [
                 { lines: [`${r.benefit} · ${r.req}`], font: 'bold 22px sans-serif', lh: 30 },
                 { lines: [`Student ${r.info.uid}`], font: '20px sans-serif', lh: 28 },
                 { lines: [`Valid until ${r.info.expires}`], font: '20px sans-serif', lh: 28 },
-                { lines: wrap(r.code, '16px monospace', maxW), font: '16px monospace', lh: 22, gap: 12 + LOGO_ROW, logoAbove: true }
+                { lines: wrap(r.code, '16px monospace', maxW), font: '16px monospace', lh: 22, gap: 12 }
             ];
             blocks[0].lines = wrap(blocks[0].lines[0], blocks[0].font, maxW);
             const textH = blocks.reduce((h, b) => h + b.lines.length * b.lh + (b.gap || 0), 0);
-            const wmW = 230, wmH = wmW * QR_BRAND.text.sh / QR_BRAND.text.sw;
-            const brandH = useImgs ? 14 + 32 + 4 + 18 + 4 + wmH : 66;           // room for the brand mark below the text
-            canvas.width = W; canvas.height = Math.ceil(pad + 40 + qrPx + 8 + textH + brandH + pad);
+            const HEAD_H = 46;                                                    // the one-line brand header at the top
+            canvas.width = W; canvas.height = Math.ceil(pad + HEAD_H + 12 + qrPx + 8 + textH + pad);
             ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = '#000'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-            ctx.font = 'bold 30px sans-serif'; ctx.fillText('COUPON', W / 2, pad);
-            const ox = Math.round((W - qrPx) / 2), oy = pad + 40;
+            ctx.fillStyle = '#000'; ctx.textBaseline = 'middle';
+            // header, one line: [UFT logo, grey] PointSystem(TM) [UFT text, grey]
+            ctx.font = 'bold 30px sans-serif'; const hw1 = ctx.measureText('PointSystem').width;
+            ctx.font = 'bold 13px sans-serif'; const hw2 = ctx.measureText('TM').width;
+            const ICON_H = 38, GAP = 12, cyH = pad + HEAD_H / 2;
+            if (useImgs) {
+                const L = QR_BRAND.logo, T = QR_BRAND.text, lw = ICON_H * L.sw / L.sh, tw = ICON_H * T.sw / T.sh;
+                let x = W / 2 - (lw + GAP + hw1 + 2 + hw2 + GAP + tw) / 2;
+                ctx.drawImage(grayCanvasOf(L, 240), x, cyH - ICON_H / 2, lw, ICON_H); x += lw + GAP;
+                ctx.textAlign = 'left';
+                ctx.font = 'bold 30px sans-serif'; ctx.fillText('PointSystem', x, cyH); x += hw1 + 2;
+                ctx.font = 'bold 13px sans-serif'; ctx.fillText('TM', x, cyH - 10); x += hw2 + GAP;
+                ctx.drawImage(grayCanvasOf(T, 120), x, cyH - ICON_H / 2, tw, ICON_H);
+            } else {                                            // pictures missing or blocked: the same line as plain text
+                ctx.font = 'bold 15px sans-serif'; const hw3 = ctx.measureText('UFT Group').width;
+                let x = W / 2 - (hw1 + 2 + hw2 + GAP + hw3) / 2; ctx.textAlign = 'left';
+                ctx.font = 'bold 30px sans-serif'; ctx.fillText('PointSystem', x, cyH); x += hw1 + 2;
+                ctx.font = 'bold 13px sans-serif'; ctx.fillText('TM', x, cyH - 10); x += hw2 + GAP;
+                ctx.font = 'bold 15px sans-serif'; ctx.fillText('UFT Group', x, cyH);
+            }
+            ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+            const ox = Math.round((W - qrPx) / 2), oy = pad + HEAD_H + 12;
             for (let y = 0; y < qr.size; y++) for (let x = 0; x < qr.size; x++) {
                 if (qr.get(x, y)) ctx.fillRect(ox + (x + quiet) * scale, oy + (y + quiet) * scale, scale, scale);
             }
-            if (useImgs && ready(QR_BRAND.coin)) {            // Coin1, in grey, sits in the middle of the QR code itself, on a small white square
+            if (useImgs && ready(QR_BRAND.coin)) {            // the coin back, in grey, sits in the middle of the QR code itself, on a small white square
                 // 28% of the code's width: level H error correction lets it scan with this covered (tested up to 36%, also from small, blurry copies)
-                const C = QR_BRAND.coin, box = qr.size * scale * 0.28, inner = box * 0.86, cw = inner * C.sw / C.sh;
+                const C = QR_BRAND.coin; if (!C.sw) { C.sw = C.img.naturalWidth; C.sh = C.img.naturalHeight; }
+                const box = qr.size * scale * 0.28, inner = box * 0.86, cw = inner * C.sw / C.sh;
                 const cx = ox + qrPx / 2, cy = oy + qrPx / 2;
                 ctx.fillStyle = '#fff'; ctx.fillRect(cx - box / 2, cy - box / 2, box, box);
                 ctx.drawImage(grayCanvasOf(C, 260), cx - cw / 2, cy - inner / 2, cw, inner);
                 ctx.fillStyle = '#000';
             }
             let ty = oy + qrPx + 8;
-            blocks.forEach(b => {
-                if (b.logoAbove && useImgs) {              // small UFT logo in grey, at the right-hand edge, just above the coupon's own code
-                    const L = QR_BRAND.logo, lh = SMALL_LOGO_H, lw = lh * L.sw / L.sh;
-                    ctx.drawImage(grayCanvasOf(L, 240), W - pad - lw, ty + (LOGO_ROW + 12 - lh) / 2, lw, lh);
-                }
-                ty += b.gap || 0; ctx.font = b.font; b.lines.forEach(l => { ctx.fillText(l, W / 2, ty); ty += b.lh; });
-            });
-            // brand mark under the coupon text: PointSystem(TM) in bold, then "by" and the UFT Group picture on the next lines
-            ty += 14; ctx.fillStyle = '#000';
-            ctx.font = 'bold 28px sans-serif'; const bw1 = ctx.measureText('PointSystem').width;
-            ctx.font = 'bold 12px sans-serif'; const bw2 = ctx.measureText('TM').width;
-            if (useImgs) {
-                const T = QR_BRAND.text, x0 = W / 2 - (bw1 + 2 + bw2) / 2;
-                ctx.textAlign = 'left';
-                ctx.font = 'bold 28px sans-serif'; ctx.fillText('PointSystem', x0, ty);
-                ctx.font = 'bold 12px sans-serif'; ctx.fillText('TM', x0 + bw1 + 2, ty + 2);
-                ctx.textAlign = 'center'; ty += 32 + 4;
-                ctx.font = '600 15px sans-serif'; ctx.fillText('by', W / 2, ty); ty += 18 + 4;
-                ctx.drawImage(T.img, T.sx, T.sy, T.sw, T.sh, W / 2 - wmW / 2, ty, wmW, wmH);
-            } else {                                          // pictures missing or blocked: same mark as plain text
-                const bx = W / 2 - (bw1 + 2 + bw2) / 2; ctx.textAlign = 'left';
-                ctx.font = 'bold 26px sans-serif'; ctx.fillText('PointSystem', bx, ty);
-                ctx.font = 'bold 11px sans-serif'; ctx.fillText('TM', bx + bw1 + 2, ty + 1);
-                ctx.textAlign = 'center'; ctx.font = '600 15px sans-serif'; ctx.fillText('by UFT Group', W / 2, ty + 32);
-            }
+            blocks.forEach(b => { ty += b.gap || 0; ctx.font = b.font; b.lines.forEach(l => { ctx.fillText(l, W / 2, ty); ty += b.lh; }); });
             return canvas;
         }
 
@@ -2355,7 +2350,8 @@
         }
         // in System mode, follow the device live when its light/dark setting changes
         (function () {
-            const onSystemTheme = () => { if (themeMode === 'system') { applyTheme(); refreshSettings(); } };
+            let queued = 0;   // the dark and the light query both fire when the device switches: do it once, on the next frame
+            const onSystemTheme = () => { if (themeMode !== 'system' || queued) return; queued = requestAnimationFrame(() => { queued = 0; applyTheme(); paintTheme(); }); };
             [darkQuery, lightQuery].forEach(q => {
                 if (!q) return;
                 if (q.addEventListener) q.addEventListener('change', onSystemTheme);
@@ -2409,22 +2405,29 @@
         }
         function settingsBack() { closeSettings(true); }          // Escape / Android Back
         function settingsPickTheme(m) {
-            setThemeMode(m); renderSettings();
+            setThemeMode(m); paintTheme();
             const b = document.querySelector('#settings-body [data-mode="' + m + '"]'); if (b) b.focus({ preventScroll: true });
         }
         function settingsPdfMissing() { const n = document.getElementById('settings-pdf-note'); if (n) n.textContent = 'This document has not been added yet.'; }
         function refreshSettings() { if (settingsOpen()) renderSettings(); }   // e.g. an admin signs out: the manual button goes away
+        const themeBtnCls = on => 'flex flex-col items-center justify-center gap-1 min-h-[4.25rem] px-1 py-3 rounded-xl border-2 font-black uppercase tracking-wider text-[11px] sm:text-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 '
+            + (on ? 'bg-maroon text-white border-amber-500 shadow-inner' : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border-stone-300 dark:border-stone-700 hover:border-amber-500');
+        const themeNote = () => themeMode === 'system' ? 'Following your device: currently ' + (isDarkMode ? 'dark' : 'light') + '.' : '&nbsp;';
+        // The theme changed: restyle the three buttons and the note IN PLACE. Nothing is rebuilt, so the icons do not flash or jump.
+        function paintTheme() {
+            if (!settingsOpen()) return;
+            document.querySelectorAll('#settings-body [data-mode]').forEach(b => { const on = b.dataset.mode === themeMode; b.setAttribute('aria-pressed', on); b.className = themeBtnCls(on); });
+            const n = document.getElementById('settings-theme-note'); if (n) n.innerHTML = themeNote();
+        }
         function renderSettings() {
             const body = document.getElementById('settings-body');
             const row = 'w-full flex items-center gap-3 px-4 py-3 min-h-[3rem] rounded-xl bg-white dark:bg-stone-800 border-2 border-stone-300 dark:border-stone-700 hover:border-amber-500 text-left font-black uppercase tracking-widest text-xs text-stone-800 dark:text-stone-100 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400';
             const themeBtns = THEME_OPTS.map(([m, icon, label]) => {
                 const on = themeMode === m;
-                const cls = on ? 'bg-maroon text-white border-amber-500 shadow-inner'
-                               : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border-stone-300 dark:border-stone-700 hover:border-amber-500';
-                return '<button type="button" data-mode="' + m + '" aria-pressed="' + on + '" onclick="settingsPickTheme(\'' + m + '\')" class="flex flex-col items-center justify-center gap-1 min-h-[4.25rem] px-1 py-3 rounded-xl border-2 font-black uppercase tracking-wider text-[11px] sm:text-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ' + cls + '">'
+                return '<button type="button" data-mode="' + m + '" aria-pressed="' + on + '" onclick="settingsPickTheme(\'' + m + '\')" class="' + themeBtnCls(on) + '">'
                      + '<span class="ps-mono ico-' + icon + '" style="width:calc(1.6rem * var(--ps-img));height:calc(1.6rem * var(--ps-img))" aria-hidden="true"></span><span>' + label + '</span></button>';
             }).join('');
-            const note = themeMode === 'system' ? 'Following your device: currently ' + (isDarkMode ? 'dark' : 'light') + '.' : '&nbsp;';
+            const note = themeNote();
             // each document is a PDF that opens in a new tab, so nothing here touches the sign-in or the open session
             const pdfRow = (key, label, lead) => {
                 const inner = lead + '<span class="flex-1">' + label + '</span><span class="ps-mono ico-openlink text-lg" aria-hidden="true"></span>';
@@ -2437,7 +2440,7 @@
             body.innerHTML =
                 '<p class="text-[11px] font-black uppercase tracking-widest text-stone-500 dark:text-stone-400 mb-2">Appearance</p>'
               + '<div class="grid grid-cols-3 gap-2" role="group" aria-label="Theme">' + themeBtns + '</div>'
-              + '<p class="mt-2 text-xs text-stone-500 dark:text-stone-400 min-h-[1rem]">' + note + '</p>'
+              + '<p id="settings-theme-note" class="mt-2 text-xs text-stone-500 dark:text-stone-400 min-h-[1rem]">' + note + '</p>'
               + '<div class="mt-5 flex flex-col gap-3">'
               + pdfRow('terms', 'Terms &amp; Conditions', '') + pdfRow('privacy', 'Privacy Policy', '') + manualRow + '</div>'
               + '<p id="settings-pdf-note" class="mt-3 text-xs font-bold text-red-600 dark:text-red-400 min-h-[1rem]"></p>';
@@ -3174,6 +3177,14 @@
 		    }
 		}
 
+		const TIER_BOX = {   // box colours of each tier: the same as the leaderboard badge
+		    Platinum: 'bg-cyan-100 dark:bg-cyan-900/50 border border-cyan-300 dark:border-cyan-800',
+		    Gold: 'bg-amber-100 dark:bg-amber-900/50 border border-amber-300 dark:border-amber-800',
+		    Silver: 'bg-stone-200 dark:bg-stone-800/80 border border-stone-300 dark:border-stone-700',
+		    Bronze: 'bg-orange-100 dark:bg-orange-900/50 border border-orange-300 dark:border-orange-800',
+		    Neutral: 'bg-slate-100 dark:bg-slate-900/80 border border-slate-300 dark:border-slate-800',
+		    Negative: 'bg-red-100 dark:bg-red-900/50 border border-red-300 dark:border-red-900/50'
+		};
 		const tierNameOf = p => p >= CONFIG.TIERS.PLATINUM ? 'Platinum' : p >= CONFIG.TIERS.GOLD ? 'Gold' : p >= CONFIG.TIERS.SILVER ? 'Silver' : p > 0 ? 'Bronze' : p === 0 ? 'Neutral' : 'Negative';   // same thresholds as getTierBadge
 
 		function getTierTextOnly(points) {
@@ -3367,8 +3378,11 @@
             document.getElementById('modal-id').innerText = s.id;
             document.getElementById('modal-points').innerText = s.points;
             document.getElementById('modal-coin').innerHTML = coinIcon(0.85);
-            const tn = tierNameOf(s.points);
-            document.getElementById('modal-tier-icon').innerHTML = `<img src="${tn.toLowerCase()}tier.svg" alt="${tn}" title="${tn}" style="width:var(--tier-d,2.5rem);height:var(--tier-d,2.5rem);object-fit:contain">`;
+            // the tier icon sits in the same coloured rounded box as the leaderboard badge; the box is as wide as the close button, the icon a bit smaller inside it
+            const tn = tierNameOf(s.points), tb = document.getElementById('modal-tier-icon');
+            tb.className = 'shrink-0 inline-flex items-center justify-center rounded-lg ' + TIER_BOX[tn];
+            tb.style.width = tb.style.height = 'var(--tier-d,2.5rem)';
+            tb.innerHTML = `<img src="${tn.toLowerCase()}tier.svg" alt="${tn}" title="${tn}" style="width:68%;height:68%;object-fit:contain">`;
 
             const safeHistory = s.history || [{ date: 'Unknown', reason: 'Legacy Data', change: s.points, totalAfter: s.points, admin: 'System' }];
             document.getElementById('modal-history-list').innerHTML = '';
@@ -3408,15 +3422,14 @@
             let all = [];
             for (let i = 0; i < historyData.length; i++) {
                 const h = historyData[i];
-                if (h.reason !== "Monthly Reset") all.push({ historyItem: h, segment: epochs[i], n: all.length + 1 });
+                if (h.reason !== "Monthly Reset") all.push({ historyItem: h, segment: epochs[i] });
                 if (i % 4000 === 3999) { await yieldUI(); if (tok !== profileTok) return; }
             }
             const chartPoints = thinPoints(all, 800);
             await yieldUI(); if (tok !== profileTok) return;
             const many = chartPoints.length;
 
-            // Consecutive labels based only on actual transaction points (T1, T2...)
-            const labels = chartPoints.map(p => `T${p.n}`);
+            const labels = chartPoints.map(() => '');   // no labels under the graph; hovering a point still shows its date, reason and total
 
             // 2 alternating colors matching your warm school theme
             const colors = [
@@ -3459,7 +3472,7 @@
                         x: {
                             border: { display: false }, // Hides the horizontal x-axis black line
                             grid: { display: false },
-                            ticks: { color: textColor, font:{size: 10}, maxTicksLimit: 14, maxRotation: 0 }
+                            ticks: { display: false }   // the horizontal labels (T1, T2 ...) are gone
                         }
                     }
                 }
