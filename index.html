@@ -3435,29 +3435,58 @@
             if (HIST.shown < HIST.rows.length) list.insertAdjacentHTML('beforeend', `<button id="hist-more" onclick="drawHistory()" class="w-full py-3 rounded-xl bg-stone-200 dark:bg-stone-800 text-stone-800 dark:text-stone-200 hover:bg-stone-300 dark:hover:bg-stone-700 text-[11px] font-black uppercase tracking-widest transition">Show older entries (${HIST.rows.length - HIST.shown} more)</button>`);
         }
         async function openProfileModal(id) {
-            const s = students.find(x => x.id === id);
-            if(!s) return;
-            const publicSearch = document.getElementById('frontend-search');
-            if (publicSearch) { publicSearch.value = ''; publicSearch.blur(); }
-
-            document.getElementById('modal-id').innerText = s.id;
-            document.getElementById('modal-points').innerText = s.points;
-            document.getElementById('modal-coin').innerHTML = coinIcon(0.85);
-            // the tier icon sits in the same coloured rounded box as the leaderboard badge; the box is as wide as the close button, the icon a bit smaller inside it
-            const tn = tierNameOf(s.points), tb = document.getElementById('modal-tier-icon');
-            tb.className = 'shrink-0 inline-flex items-center justify-center rounded-lg ' + TIER_BOX[tn];
-            tb.style.width = tb.style.height = 'var(--tier-d,2.5rem)';
-            tb.innerHTML = `<img src="${tn.toLowerCase()}tier.svg" alt="${tn}" title="${tn}" style="width:68%;height:68%;object-fit:contain">`;
-
-            const safeHistory = s.history || [{ date: 'Unknown', reason: 'Legacy Data', change: s.points, totalAfter: s.points, admin: 'System' }];
-            document.getElementById('modal-history-list').innerHTML = '';
-            HIST.rows = [...safeHistory].reverse(); HIST.shown = 0; drawHistory();
-            document.getElementById('profile-modal').classList.remove('hidden');
-            // the graph is built in chunks, so a long history never freezes the page; the coin shows if it takes more than a moment
-            const tok = ++profileTok, busy = Busy.start('Loading', 150);
-            try { await yieldUI(); if (tok === profileTok) await renderChart(safeHistory, tok); }
-            finally { Busy.end(busy); }
-        }
+		    const s = students.find(x => x.id === id);
+		    if(!s) return;
+		    const publicSearch = document.getElementById('frontend-search');
+		    if (publicSearch) { publicSearch.value = ''; publicSearch.blur(); }
+		
+		    const modal = document.getElementById('profile-modal');
+		
+		    // 1. Lay the modal out (Chart.js needs real canvas dimensions) but keep it invisible.
+		    modal.classList.remove('hidden');
+		    modal.style.visibility = 'hidden';
+		
+		    // 2. Cover the page with the coin overlay IMMEDIATELY (0 ms, not 150 ms)
+		    //    so the old chart bitmap cannot be painted even for a single frame.
+		    const busy = Busy.start('Loading', 0);
+		    await new Promise(r => setTimeout(r, 250));   // coin fully opaque
+		
+		    const tok = ++profileTok;
+		    try {
+		        // 3. Wipe the previous student's chart + header while nothing is visible.
+		        try { if (chartInstance) chartInstance.destroy(); } catch (e) {}
+		        chartInstance = null;
+		        const cv = document.getElementById('historyChart');
+		        if (cv) { try { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); } catch (e) {} }
+		
+		        // 4. Fill in the new student's header + log.
+		        document.getElementById('modal-id').innerText = s.id;
+		        document.getElementById('modal-points').innerText = s.points;
+		        document.getElementById('modal-coin').innerHTML = coinIcon(0.85);
+		        const tn = tierNameOf(s.points), tb = document.getElementById('modal-tier-icon');
+		        tb.className = 'shrink-0 inline-flex items-center justify-center rounded-lg ' + TIER_BOX[tn];
+		        tb.style.width = tb.style.height = 'var(--tier-d,2.5rem)';
+		        tb.innerHTML = `<img src="${tn.toLowerCase()}tier.svg" alt="${tn}" title="${tn}" style="width:68%;height:68%;object-fit:contain">`;
+		
+		        const safeHistory = s.history || [{ date: 'Unknown', reason: 'Legacy Data', change: s.points, totalAfter: s.points, admin: 'System' }];
+		        document.getElementById('modal-history-list').innerHTML = '';
+		        HIST.rows = [...safeHistory].reverse(); HIST.shown = 0; drawHistory();
+		
+		        // 5. Build the new chart while still hidden — the reveal shows a chart that is already
+		        //    drawn and starting its upward animation, so nothing old can flash.
+		        await yieldUI();
+		        if (tok === profileTok) await renderChart(safeHistory, tok);
+		
+		        if (tok === profileTok) {
+		            // Let the browser finish painting the new chart before the overlay lifts.
+		            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+		        }
+		    } finally {
+		        modal.style.visibility = '';
+		        if (tok !== profileTok) modal.classList.add('hidden');   // closeModal() was called mid-render
+		        Busy.end(busy);
+		    }
+		}
 
         function closeModal() {
             profileTok++;
