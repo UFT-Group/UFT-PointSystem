@@ -794,7 +794,9 @@
         const Busy = (function () {
             const MIN_SHOW = 450;                                    // once the coin is up it stays at least this long (no flashes)
             const active = new Set();                                // tickets still working (a ticket is {done})
-            let showTimer = null, hideTimer = null, minTimer = null, watchdog = null, poll = null, frame = 0, shownAt = 0, lastT = null, shown = false, built = false;
+            let showTimer = null, hideTimer = null, minTimer = null, watchdog = null, poll = null, frame = 0, shownAt = 0, lastT = null, shown = false, built = false, fading = false;
+            const waiters = [];                                      // callers of idle(): resolved once the overlay is completely gone
+            const flush = () => { if (!shown) waiters.splice(0).forEach(r => r()); };
             const el = () => document.getElementById('busy-overlay');
             function buildOnce() {                                   // the coin: 13 thin discs make its edge, two painted faces
                 if (built) return; built = true;
@@ -826,7 +828,7 @@
             function stopWatch() { clearInterval(poll); poll = null; lastT = null; }
             function cancelFrame() { if (frame) { cancelAnimationFrame(frame); frame = 0; } }
             function reveal(label) {
-                buildOnce(); clearTimeout(hideTimer); clearTimeout(minTimer); minTimer = null;
+                buildOnce(); clearTimeout(hideTimer); fading = false; clearTimeout(minTimer); minTimer = null;
                 document.getElementById('busy-label').textContent = label || 'Loading';
                 const o = el(); o.classList.remove('hidden'); shown = true; shownAt = performance.now();
                 restartMotion();
@@ -836,20 +838,23 @@
             }
             function hide() {
                 clearTimeout(showTimer); showTimer = null;
-                if (!shown) { cancelFrame(); return; }
+                if (!shown) { cancelFrame(); if (!fading) flush(); return; }
                 const left = MIN_SHOW - (performance.now() - shownAt);
                 if (left > 0) { clearTimeout(minTimer); minTimer = setTimeout(() => { minTimer = null; if (!active.size) hide(); }, left); return; }
                 clearTimeout(watchdog); stopWatch(); cancelFrame();
-                shown = false; const o = el(); o.classList.remove('on');
-                hideTimer = setTimeout(() => { if (!shown) o.classList.add('hidden'); }, 260);
+                shown = false; fading = true; const o = el(); o.classList.remove('on');
+                hideTimer = setTimeout(() => { fading = false; if (!shown) o.classList.add('hidden'); flush(); }, 260);
             }
             // start() returns a ticket; the overlay only appears if the work is still going after `delay` ms (quick jobs never flash it)
             function start(label, delay) {
                 const t = { done: false }; active.add(t);
-                if (!shown && !showTimer) showTimer = setTimeout(() => { showTimer = null; if (active.size) reveal(label); }, delay == null ? 200 : delay);
+                if (delay === 0) { if (!shown) reveal(label); }                 // delay 0: the coin goes up right now, however short the job turns out to be
+                else if (!shown && !showTimer) showTimer = setTimeout(() => { showTimer = null; if (active.size) reveal(label); }, delay == null ? 200 : delay);
                 return t;
             }
             function end(t) { if (!t || t.done) return; t.done = true; active.delete(t); if (!active.size) hide(); }
+            // idle(): resolves when no loading overlay is showing or fading any more (so what comes next is seen without the wash on top)
+            function idle() { return (!shown && !fading && !showTimer) ? Promise.resolve() : new Promise(r => waiters.push(r)); }
             async function run(fn, label, delay) { const t = start(label, delay); try { return await fn(); } finally { end(t); } }
             // back from the background / a restored page: make what is on screen match what the code believes, and get the coin turning
             function reconcile() {
@@ -860,7 +865,7 @@
             document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reconcile(); });
             window.addEventListener('pageshow', reconcile);
             window.addEventListener('load', () => setTimeout(buildOnce, 500));   // paint the coin while the page is idle, so the first show is instant
-            return { start, end, run };
+            return { start, end, run, idle };
         })();
 
         // ===== COIN PICTURES (next to index.html): Coin1 = one coin, Coin2 = a stack, Coin3 = several stacks =====
@@ -1297,6 +1302,7 @@
                     return alert('This file is not a PointSystem backup.');
                 const other = d.orgId && String(d.orgId).toLowerCase() !== orgId.toLowerCase() ? ` (made from organisation ${d.orgId})` : '';
                 if (!confirm(`Replace ALL data of organisation ${orgId} with this backup${other}: ${d.students.length} students, ${d.admins.length} admins?`)) return;
+                const nStu = d.students.length, nAdm = d.admins.length;       // counted before the sign-out, which empties the admin list from memory
                 students = d.students; admins = d.admins;
                 const lg = {}; if (d.ledger && typeof d.ledger === 'object') Object.keys(d.ledger).forEach(k => { if (/^[A-Za-z0-9_-]+$/.test(k) && d.ledger[k] && typeof d.ledger[k] === 'object') lg[k] = d.ledger[k]; });
                 Coupons.saveLedger(lg);
@@ -1305,7 +1311,7 @@
                 saveAdmins(); saveResetDate(lastResetDate); save();
                 performAdminLogout();                       // signs out to the Rankings page
                 applyTheme(); updateLastReset();
-                alertAfterPaint(`Backup loaded: ${students.length} students, ${admins.length} admins. You have been signed out.`);
+                alertAfterPaint(`Backup loaded: ${nStu} students, ${nAdm} admins. You have been signed out.`);
             };
             r.readAsText(f);
         }
@@ -3434,59 +3440,55 @@
             list.insertAdjacentHTML('beforeend', next.map(historyRowHtml).join('')); HIST.shown += next.length;
             if (HIST.shown < HIST.rows.length) list.insertAdjacentHTML('beforeend', `<button id="hist-more" onclick="drawHistory()" class="w-full py-3 rounded-xl bg-stone-200 dark:bg-stone-800 text-stone-800 dark:text-stone-200 hover:bg-stone-300 dark:hover:bg-stone-700 text-[11px] font-black uppercase tracking-widest transition">Show older entries (${HIST.rows.length - HIST.shown} more)</button>`);
         }
+        // paints once (two frames, with a timer as back-up for background tabs) so the loading coin is really on screen before heavy work starts
+        const nextPaint = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => requestAnimationFrame(go)); setTimeout(go, 120); });
+        // Order of events: 1) loading coin appears at once (however fast the work is)  2) old profile data is cleared  3) new data is loaded
+        // 4) loading closes  5) the profile window appears  6) the graph draws itself with its animation (animated up to 300 points)
         async function openProfileModal(id) {
-		    const s = students.find(x => x.id === id);
-		    if(!s) return;
-		    const publicSearch = document.getElementById('frontend-search');
-		    if (publicSearch) { publicSearch.value = ''; publicSearch.blur(); }
-		
-		    const modal = document.getElementById('profile-modal');
-		
-		    // 1. Lay the modal out (Chart.js needs real canvas dimensions) but keep it invisible.
-		    modal.classList.remove('hidden');
-		    modal.style.visibility = 'hidden';
-		
-		    // 2. Cover the page with the coin overlay IMMEDIATELY (0 ms, not 150 ms)
-		    //    so the old chart bitmap cannot be painted even for a single frame.
-		    const busy = Busy.start('Loading', 0);
-		    await new Promise(r => setTimeout(r, 250));   // coin fully opaque
-		
-		    const tok = ++profileTok;
-		    try {
-		        // 3. Wipe the previous student's chart + header while nothing is visible.
-		        try { if (chartInstance) chartInstance.destroy(); } catch (e) {}
-		        chartInstance = null;
-		        const cv = document.getElementById('historyChart');
-		        if (cv) { try { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); } catch (e) {} }
-		
-		        // 4. Fill in the new student's header + log.
-		        document.getElementById('modal-id').innerText = s.id;
-		        document.getElementById('modal-points').innerText = s.points;
-		        document.getElementById('modal-coin').innerHTML = coinIcon(0.85);
-		        const tn = tierNameOf(s.points), tb = document.getElementById('modal-tier-icon');
-		        tb.className = 'shrink-0 inline-flex items-center justify-center rounded-lg ' + TIER_BOX[tn];
-		        tb.style.width = tb.style.height = 'var(--tier-d,2.5rem)';
-		        tb.innerHTML = `<img src="${tn.toLowerCase()}tier.svg" alt="${tn}" title="${tn}" style="width:68%;height:68%;object-fit:contain">`;
-		
-		        const safeHistory = s.history || [{ date: 'Unknown', reason: 'Legacy Data', change: s.points, totalAfter: s.points, admin: 'System' }];
-		        document.getElementById('modal-history-list').innerHTML = '';
-		        HIST.rows = [...safeHistory].reverse(); HIST.shown = 0; drawHistory();
-		
-		        // 5. Build the new chart while still hidden — the reveal shows a chart that is already
-		        //    drawn and starting its upward animation, so nothing old can flash.
-		        await yieldUI();
-		        if (tok === profileTok) await renderChart(safeHistory, tok);
-		
-		        if (tok === profileTok) {
-		            // Let the browser finish painting the new chart before the overlay lifts.
-		            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-		        }
-		    } finally {
-		        modal.style.visibility = '';
-		        if (tok !== profileTok) modal.classList.add('hidden');   // closeModal() was called mid-render
-		        Busy.end(busy);
-		    }
-		}
+            const s = students.find(x => x.id === id);
+            if(!s) return;
+            const publicSearch = document.getElementById('frontend-search');
+            if (publicSearch) { publicSearch.value = ''; publicSearch.blur(); }
+
+            const tok = ++profileTok, busy = Busy.start('Loading', 0);
+            let cfg = null;
+            try {
+                await nextPaint();                                           // the loading coin is visible before anything else happens
+                if (tok !== profileTok) return;
+
+                // clear the old data
+                document.getElementById('profile-modal').classList.add('hidden');
+                if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+                document.getElementById('modal-history-list').innerHTML = '';
+                HIST.rows = []; HIST.shown = 0;
+                document.getElementById('modal-id').innerText = '---';
+                document.getElementById('modal-points').innerText = '0';
+                document.getElementById('modal-coin').innerHTML = '';
+                document.getElementById('modal-tier-icon').innerHTML = '';
+                await yieldUI(); if (tok !== profileTok) return;
+
+                // load the new data
+                document.getElementById('modal-id').innerText = s.id;
+                document.getElementById('modal-points').innerText = s.points;
+                document.getElementById('modal-coin').innerHTML = coinIcon(0.85);
+                // the tier icon sits in the same coloured rounded box as the leaderboard badge; the box is as wide as the close button, the icon a bit smaller inside it
+                const tn = tierNameOf(s.points), tb = document.getElementById('modal-tier-icon');
+                tb.className = 'shrink-0 inline-flex items-center justify-center rounded-lg ' + TIER_BOX[tn];
+                tb.style.width = tb.style.height = 'var(--tier-d,2.5rem)';
+                tb.innerHTML = `<img src="${tn.toLowerCase()}tier.svg" alt="${tn}" title="${tn}" style="width:68%;height:68%;object-fit:contain">`;
+                const safeHistory = s.history || [{ date: 'Unknown', reason: 'Legacy Data', change: s.points, totalAfter: s.points, admin: 'System' }];
+                HIST.rows = [...safeHistory].reverse(); HIST.shown = 0; drawHistory();
+                await yieldUI(); if (tok !== profileTok) return;
+                cfg = await buildChartConfig(safeHistory, tok);              // the graph's data is prepared while the coin still spins (long histories are built in chunks)
+                if (tok !== profileTok) return;
+            } finally { Busy.end(busy); }
+
+            await Busy.idle();                                               // loading is closed
+            if (tok !== profileTok) return;
+            document.getElementById('profile-modal').classList.remove('hidden');   // the modal appears
+            await nextPaint(); if (tok !== profileTok) return;
+            drawChart(cfg);                                                  // the graph now animates in front of the person
+        }
 
         function closeModal() {
             profileTok++;
@@ -3506,10 +3508,8 @@
             }
             return out;
         }
-        async function renderChart(historyData, tok) {
-            if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
-            if (typeof Chart === 'undefined') return;                  // the chart library could not be loaded
-            const ctx = document.getElementById('historyChart').getContext('2d');
+        async function buildChartConfig(historyData, tok) {          // prepares everything the graph needs (nothing is drawn yet)
+            if (typeof Chart === 'undefined') return null;             // the chart library could not be loaded
 
             // Filter out resets for the graph data to eliminate empty gaps on the X-axis
             const epochs = historyEpochs(historyData);   // period number of every entry (changes at each reset)
@@ -3517,10 +3517,10 @@
             for (let i = 0; i < historyData.length; i++) {
                 const h = historyData[i];
                 if (h.reason !== "Monthly Reset") all.push({ historyItem: h, segment: epochs[i] });
-                if (i % 4000 === 3999) { await yieldUI(); if (tok !== profileTok) return; }
+                if (i % 4000 === 3999) { await yieldUI(); if (tok !== profileTok) return null; }
             }
             const chartPoints = thinPoints(all, 800);
-            await yieldUI(); if (tok !== profileTok) return;
+            await yieldUI(); if (tok !== profileTok) return null;
             const many = chartPoints.length;
 
             const labels = chartPoints.map(() => '');   // no labels under the graph; hovering a point still shows its date, reason and total
@@ -3545,12 +3545,12 @@
             const gridColor = isDarkMode ? '#44403c' : '#ffedd5';
             const textColor = isDarkMode ? '#d6d3d1' : '#78350f';
 
-            chartInstance = new Chart(ctx, {
+            return {
                 type: 'line',
                 data: { labels: labels, datasets: datasets },
                 options: {
                     responsive: true, maintainAspectRatio: false,
-                    animation: many > 300 ? false : undefined,
+                    animation: many > 300 ? false : { duration: 1000 },   // the graph draws itself (up to 300 points)
                     plugins: { legend: { display: false }, tooltip: {
                         callbacks: {
                             title: (c) => chartPoints[c[0].dataIndex].historyItem.date,
@@ -3570,7 +3570,12 @@
                         }
                     }
                 }
-            });
+            };
+        }
+        function drawChart(cfg) {
+            if (!cfg || typeof Chart === 'undefined') return;
+            if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+            chartInstance = new Chart(document.getElementById('historyChart').getContext('2d'), cfg);
         }
 
         function updateChartTheme() {
