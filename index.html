@@ -2410,7 +2410,7 @@
         }
         function settingsPdfMissing() { const n = document.getElementById('settings-pdf-note'); if (n) n.textContent = 'This document has not been added yet.'; }
         function refreshSettings() { if (settingsOpen()) renderSettings(); }   // e.g. an admin signs out: the manual button goes away
-        const themeBtnCls = on => 'flex flex-col items-center justify-center gap-1 min-h-[4.25rem] px-1 py-3 rounded-xl border-2 font-black uppercase tracking-wider text-[11px] sm:text-xs transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 '
+        const themeBtnCls = on => 'flex flex-col items-center justify-center gap-1 min-h-[4.25rem] px-1 py-3 rounded-xl border-2 font-black uppercase tracking-wider text-[11px] sm:text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 '   /* no colour fade: the masked icon would be repainted on every frame of it */
             + (on ? 'bg-maroon text-white border-amber-500 shadow-inner' : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border-stone-300 dark:border-stone-700 hover:border-amber-500');
         const themeNote = () => themeMode === 'system' ? 'Following your device: currently ' + (isDarkMode ? 'dark' : 'light') + '.' : '&nbsp;';
         // The theme changed: restyle the three buttons and the note IN PLACE. Nothing is rebuilt, so the icons do not flash or jump.
