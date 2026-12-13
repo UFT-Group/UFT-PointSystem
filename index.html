@@ -197,11 +197,20 @@
         #perk-grid.profile-columns > div { min-width: 0; }
         .guest-restricted { opacity: .38 !important; filter: grayscale(1); cursor: not-allowed !important; }
 
-        /* ± Custom points button: amber with dark text. Vertical strip between the student card and the lists on wide screens, horizontal bar on smaller ones. */
-        #custom-pts-btn { display: flex; align-items: center; justify-content: center; gap: .5rem; }
-        @media (min-width: 1024px) {
-            #custom-pts-btn { writing-mode: vertical-rl; text-orientation: mixed; min-height: 9rem; }
-        }
+        /* Sign icons (plusicon.svg / minusicon.svg / plusminusicon.svg) */
+        .ico { width: 1em; height: 1em; flex: none; display: inline-block; vertical-align: -.14em; object-fit: contain; }
+        .perk-ico { display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; border-radius: 9999px; flex: none; font-size: .95rem; }
+        /* ± Custom button: icon only, fixed at the centre of the Rewards / Penalties headers. The two headers are cut in a circle around it (mask), so they curve to match. */
+        #perk-wrap { --pg: 1rem; --bd: 3rem; --nb: 1.7rem; --nr: calc(var(--bd) / 2 + .4rem); position: relative; }
+        #perk-wrap > #perk-grid { gap: var(--pg); }
+        #custom-pts-btn { position: absolute; z-index: 20; left: 50%; top: var(--nb); width: var(--bd); height: var(--bd); transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; border-radius: 9999px; background: #fbbf24; color: #1c1917; border-bottom: 3px solid #d97706; box-shadow: 0 6px 14px rgba(0,0,0,.28); font-size: calc(var(--bd) * .55); transition: background .15s, transform .15s; }
+        #custom-pts-btn:hover { background: #fcd34d; transform: translate(-50%, -50%) scale(1.07); }
+        #custom-pts-btn:active { transform: translate(-50%, -50%) scale(.95); }
+        #custom-pts-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+        #perk-grid > div:first-child { -webkit-mask-image: radial-gradient(circle var(--nr) at calc(100% + var(--pg) / 2) var(--nb), transparent calc(var(--nr) - .6px), #000 var(--nr)); mask-image: radial-gradient(circle var(--nr) at calc(100% + var(--pg) / 2) var(--nb), transparent calc(var(--nr) - .6px), #000 var(--nr)); }
+        #perk-grid > div:last-child { -webkit-mask-image: radial-gradient(circle var(--nr) at calc(0px - var(--pg) / 2) var(--nb), transparent calc(var(--nr) - .6px), #000 var(--nr)); mask-image: radial-gradient(circle var(--nr) at calc(0px - var(--pg) / 2) var(--nb), transparent calc(var(--nr) - .6px), #000 var(--nr)); }
+        #custom-go-btn { display: flex; align-items: center; justify-content: center; gap: .5rem; }
+        #custom-go-btn .ico { font-size: 1.2rem; }
         /* Custom menu colours follow the sign: green = reward, red = penalty */
         #custom-pts-input.cu-pos { color: #16a34a; border-color: #22c55e; }
         #custom-pts-input.cu-neg { color: #dc2626; border-color: #ef4444; }
@@ -216,7 +225,8 @@
             #admin-card:has(#point-controls:not(.hidden)) > label,
             #admin-card:has(#point-controls:not(.hidden)) > #admin-search-input { display: none !important; }
             #admin-card:has(#point-controls:not(.hidden)) #point-controls { border-top-width: 0 !important; padding-top: 0 !important; margin-top: 0 !important; }
-            #custom-pts-btn { margin-top: .75rem; padding: .7rem 1rem !important; font-size: .85rem !important; }
+            #perk-wrap { --pg: .6rem; --bd: 2.5rem; --nb: 1.4rem; margin-top: .75rem; }
+            #perk-wrap > #perk-grid { margin-top: 0 !important; }
         }
 
         /* Make hover feedback clearly visible without replacing each button's existing colour. */
@@ -453,7 +463,7 @@
                    class="border-4 p-4 rounded-2xl w-full border-amber-100 focus:border-amber-500 outline-none mb-4 bg-orange-50 dark:bg-stone-800 dark:border-stone-700 dark:text-white font-bold text-lg transition shadow-inner">
             <div id="admin-search-results" class="flex flex-col gap-2 mb-4 max-h-[235px] overflow-y-auto p-2"></div>
             <div id="point-controls" class=" max-h-[290px] hidden border-t-2 border-dashed border-orange-200 dark:border-stone-700 pt-8 mt-4">
-                <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-4 lg:gap-5 items-start">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
 
                     <div id="student-card" class="max-h-[240px] bg-stone-900 text-white p-8 rounded-3xl shadow-2xl border-b-8 border-amber-500 relative overflow-hidden lg:sticky lg:top-4">
                         <div class="absolute top-0 right-0 w-32 h-32 bg-amber-500 opacity-10 rounded-bl-full"></div>
@@ -475,12 +485,13 @@
                             </div>
                         </div>
                     </div>
-                    <button id="custom-pts-btn" type="button" onclick="openCustomPts()" class="bg-amber-400 hover:bg-amber-300 text-stone-900 font-black uppercase tracking-widest text-xs rounded-2xl shadow-lg border-b-4 border-amber-600 transition w-full py-3 lg:w-14 lg:py-4 lg:self-stretch"><span>±</span><span>Custom</span></button>
+                    <div id="perk-wrap">
+                    <button id="custom-pts-btn" type="button" onclick="openCustomPts()" aria-label="Custom points" title="Custom points"><img src="plusminusicon.svg" alt="±" class="ico"></button>
                     <div id="perk-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="bg-green-50 dark:bg-stone-800/50 rounded-2xl border-2 border-green-100 dark:border-green-900/30 flex flex-col max-h-[240px] overflow-hidden shadow-inner">
                             <div class="p-4 pb-3 bg-green-50 dark:bg-stone-800/95 sticky top-0 z-10 border-b-2 border-green-200 dark:border-green-800/60 shadow-sm backdrop-blur-md">
-                                <h5 class="font-black text-green-700 dark:text-green-400 uppercase text-sm tracking-widest flex items-center gap-2 m-0">
-                                    <span class="bg-green-200 dark:bg-green-900 text-green-800 dark:text-green-300 px-2 rounded-full">+</span> Rewards
+                                <h5 class="font-black text-green-700 dark:text-green-400 uppercase text-sm tracking-widest flex items-center justify-start gap-2 m-0">
+                                    <span class="perk-ico bg-green-200 dark:bg-green-900 text-green-800 dark:text-green-300"><img src="plusicon.svg" alt="+" class="ico"></span> Rewards
                                 </h5>
                             </div>
                             <div class="p-4 overflow-y-auto">
@@ -489,8 +500,8 @@
                         </div>
                         <div class="bg-red-50 dark:bg-stone-800/50 rounded-2xl border-2 border-red-100 dark:border-red-900/30 flex flex-col max-h-[240px] overflow-hidden shadow-inner">
                             <div class="p-4 pb-3 bg-red-50 dark:bg-stone-800/95 sticky top-0 z-10 border-b-2 border-red-200 dark:border-red-800/60 shadow-sm backdrop-blur-md">
-                                <h5 class="font-black text-red-700 dark:text-red-400 uppercase text-sm tracking-widest flex items-center gap-2 m-0">
-                                    <span class="bg-red-200 dark:bg-red-900 text-red-800 dark:text-red-300 px-2 rounded-full">-</span> Penalties
+                                <h5 class="font-black text-red-700 dark:text-red-400 uppercase text-sm tracking-widest flex items-center justify-end gap-2 m-0">
+                                    Penalties <span class="perk-ico bg-red-200 dark:bg-red-900 text-red-800 dark:text-red-300"><img src="minusicon.svg" alt="−" class="ico"></span>
                                 </h5>
                             </div>
                             <div class="p-4 overflow-y-auto">
@@ -498,6 +509,7 @@
 							</div>
 						</div>
 					</div>
+                    </div>
 				</div>
 			</div>
 		</div>
@@ -630,21 +642,21 @@
         <div class="bg-orange-50 dark:bg-stone-900 text-stone-900 dark:text-stone-100 w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border-4 border-amber-500 flex flex-col max-h-[90vh]">
             <div class="bg-amber-400 p-5 flex justify-between items-center border-b-4 border-amber-600">
                 <div>
-                    <h3 class="text-xl font-black text-stone-900 tracking-widest uppercase">± Custom</h3>
+                    <h3 class="text-xl font-black text-stone-900 tracking-widest uppercase flex items-center gap-2"><img src="plusminusicon.svg" alt="±" class="ico"> Custom</h3>
                     <p id="custom-sub" class="text-xs font-bold text-stone-800 tracking-widest uppercase"></p>
                 </div>
                 <button type="button" onclick="closeCustomPts()" style="--kh-bg:#fbbf24;--kh-fg:#1c1917;" class="btn-key text-stone-900 text-2xl font-black hover:text-red-700 px-2">✕<span class="keyhint">Esc</span></button>
             </div>
             <div class="p-5 overflow-y-auto">
-                <label for="custom-pts-input" class="block text-xs font-black text-orange-700 dark:text-amber-500 uppercase tracking-widest mb-2">Points (limit ±100)</label>
+                <label for="custom-pts-input" class="block text-xs font-black text-orange-700 dark:text-amber-500 uppercase tracking-widest mb-2">Points (limit <img src="plusminusicon.svg" alt="±" class="ico">100)</label>
                 <div class="flex gap-3 items-stretch mb-4">
                     <input id="custom-pts-input" type="text" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="0 - 100" oninput="cuSanitize()" onkeydown="cuPointsKey(event)" class="cu-pos min-w-0 flex-1 border-4 p-3 rounded-2xl outline-none bg-white dark:bg-stone-800 dark:border-stone-700 font-black text-2xl text-center transition shadow-inner">
-                    <button id="custom-sign-btn" type="button" onclick="toggleCustomSign()" aria-label="Switch between reward and penalty" class="cu-pos w-16 rounded-2xl font-black text-4xl leading-none shadow-md transition">+</button>
+                    <button id="custom-sign-btn" type="button" onclick="toggleCustomSign()" aria-label="Switch between reward and penalty" class="cu-pos w-16 rounded-2xl font-black text-4xl leading-none shadow-md transition"><img src="plusicon.svg" alt="+" class="ico" style="font-size:2.1rem"></button>
                 </div>
                 <label for="custom-reason" class="block text-xs font-black text-orange-700 dark:text-amber-500 uppercase tracking-widest mb-2">Reason</label>
                 <input id="custom-reason" type="text" autocomplete="off" maxlength="60" placeholder="Why? e.g. Helped clean the lab" onkeydown="cuReasonKey(event)" class="w-full border-4 p-3 rounded-2xl outline-none border-amber-100 focus:border-amber-500 bg-white dark:bg-stone-800 dark:border-stone-700 dark:focus:border-amber-500 dark:text-white font-bold transition shadow-inner mb-3">
                 <p id="custom-err" class="hidden text-sm font-bold text-red-600 dark:text-red-400 mb-3"></p>
-                <button id="custom-go-btn" type="button" onclick="administerCustom()" onkeydown="cuGoKey(event)" class="cu-pos w-full py-3 rounded-2xl font-black uppercase tracking-widest text-sm shadow-lg border-b-4 border-black/40 transition">Administer Reward</button>
+                <button id="custom-go-btn" type="button" onclick="administerCustom()" onkeydown="cuGoKey(event)" class="cu-pos w-full py-3 rounded-2xl font-black uppercase tracking-widest text-sm shadow-lg border-b-4 border-black/40 transition"><img src="plusicon.svg" alt="+" class="ico"> Administer Reward</button>
             </div>
         </div>
     </div>
@@ -769,6 +781,8 @@
                 SILVER: 49 * multi 
             } 
         };
+        const ICON_FILE = { plus: 'plusicon.svg', minus: 'minusicon.svg', plusminus: 'plusminusicon.svg' }, ICON_ALT = { plus: '+', minus: '\u2212', plusminus: '\u00b1' };   // the sign icons sit beside index.html like the other icon files
+        const ICO = (k, style) => `<img src="${ICON_FILE[k]}" alt="${ICON_ALT[k]}" class="ico"${style ? ' style="' + style + '"' : ''}>`;
         const POS_LIST = [
             {l:"Attendance", p: 1 * multi, d:"Present the entire week(per week)."}, {l:"Uniform", p: 1 * multi, d:"Perfect Dress Code all week(per week)."}, {l:"Helping", p: 0.5 * multi, d:"Assisting peers or teachers(per day)."}, {l:"Polite", p: 0.5 * multi, d:"Exemplary manners(per day)."},
             {l:"Curious", p: 1 * multi, d:"Research or Completed Work deeply at home(per subject)."}, {l:"Grade Up", p: 2.5 * multi, d:"Improvement of +10% or more from last month(per subject)."}, {l:"Participation", p: 1.5 * multi, d:"Active engagement in extracurriculars(per week)."}, {l:"Extra Credit", p: 1 * multi, d:"Voluntary extra assignments(per assignment)."},
@@ -1119,7 +1133,7 @@
         function refreshAfterRemote() {
             renderLeaderboard();
             if (document.getElementById('admin-page').classList.contains('hidden')) return;
-            if (activeID && !students.find(s => s.id === activeID)) { activeID = null; closeProfile(); return; }
+            if (activeID && !students.find(s => s.id === activeID)) { activeID = null; closeRedeem(); closeProfile(); return; }
             if (document.getElementById('redeem-modal').classList.contains('hidden')) activeID ? updatePanel() : adminLiveSearch();
         }
         function onStudentsRemote(snap) {
@@ -1128,12 +1142,15 @@
         }
         // If the registered admin who is logged in on THIS device no longer exists in the shared admin list
         // (deleted from any other device), sign them out immediately. Guests are not in the list and are unaffected.
+        // The same happens when their password is changed (from any device): the session they signed in with is no longer valid.
         function kickDeletedAdmin() {
             const me = loggedInAdminProfile;
             if (!me || isGuestSession) return;
-            if (admins.some(x => x && x.fname === me.fname && x.lname === me.lname && x.year === me.year)) return;
+            const mine = admins.find(x => x && x.fname === me.fname && x.lname === me.lname && x.year === me.year);
+            if (mine && String(mine.pass) === loggedInAdminPass) return;
+            const msg = mine ? 'Your password was changed. Please log in again with the new password.' : 'Your admin profile was deleted. You have been signed out.';
             performAdminLogout();
-            alertAfterPaint('Your admin profile was deleted. You have been signed out.');
+            alertAfterPaint(msg);
         }
         function refreshAdminLists() {                       // the admin list changed on another device: redraw lists that are on screen
             const shown = id => { const e = document.getElementById(id); return !!e && !e.classList.contains('hidden'); };
@@ -1380,6 +1397,8 @@
         let loggedInAdmin = ""; // Track who is logged in
         let isGuestSession = false; // Guests are restricted to +/- point changes only (see guestBlocked)
         let loggedInAdminProfile = null; // {fname, lname, year} of the registered admin (null for guest/none)
+        let loggedInAdminPass = '';      // the password this admin signed in with (memory only) - if the stored one changes, the session ends
+        let profileShownId = null;       // student whose profile window is open on the Rankings page (so it can close if that student is deleted)
 
         // Guest admins may only search students and adjust their points (+/-). Everything else that
         // touches redemptions, admin profiles/passcodes, student import, or whole-org data is off-limits.
@@ -2674,7 +2693,7 @@
 		    if (pass === secondaryPasscode()) {
 		        clearAuthFields();
 		        loggedInAdmin = "G-" + fn;                      // shown as "by G-fname" on every point change
-		        loggedInAdminProfile = null; isGuestSession = true;
+		        loggedInAdminProfile = null; loggedInAdminPass = ''; isGuestSession = true;
 
 		        // Header status for a guest: G-fname lname (no birth year is kept)
 		        document.getElementById('admin-status-display').innerText = `admin mode: G-${fn} ${ln}`;
@@ -2760,6 +2779,7 @@
                 clearAuthFields();
                 loggedInAdmin = customMatch.fname;
                 loggedInAdminProfile = { fname: customMatch.fname, lname: customMatch.lname, year: customMatch.year }; isGuestSession = false;
+                loggedInAdminPass = String(customMatch.pass);
                 
                 // Update header status for Registered Custom Admin
                 document.getElementById('admin-status-display').innerText = `admin mode: ${customMatch.fname} ${customMatch.lname} ${customMatch.year}`;
@@ -2910,7 +2930,13 @@
                     if (ei === -1) { alert("This admin profile no longer exists. Change cancelled."); closeAdminProfileView(); return; }
                     admins[ei].pass = newPass.trim();
                     saveAdmins();
-                    alert("Password successfully updated.");
+                    const me = loggedInAdminProfile, a = admins[ei];
+                    const self = !!(me && !isGuestSession && a.fname === me.fname && a.lname === me.lname && a.year === me.year);
+                    // Like deleting: the change shows first (own admin is logged out right away), and the notice comes only after the change has
+                    // reached the cloud - a pop-up held back the save, so the other device was not signed out until it was dismissed.
+                    if (self) { closeAdminProfileView(); performAdminLogout(); }
+                    Promise.race([settle(db), new Promise(r => setTimeout(r, 4000))]).catch(() => {})
+                        .then(() => alertAfterPaint(self ? "Your password was changed. You have been logged out." : "Password successfully updated."));
                 } else if (newPass !== null) {
                     alert("Password cannot be blank. Change cancelled.");
                 }
@@ -3203,8 +3229,8 @@
                 el.classList.toggle('cu-pos', pos);
                 el.classList.toggle('cu-neg', !pos);
             });
-            document.getElementById('custom-sign-btn').textContent = pos ? '+' : '\u2212';
-            document.getElementById('custom-go-btn').textContent = pos ? 'Administer Reward' : 'Administer Penalty';
+            document.getElementById('custom-sign-btn').innerHTML = ICO(pos ? 'plus' : 'minus', 'font-size:2.1rem');
+            document.getElementById('custom-go-btn').innerHTML = ICO(pos ? 'plus' : 'minus') + (pos ? ' Administer Reward' : ' Administer Penalty');
         }
         function toggleCustomSign() { cuSetSign(-CU.sign); document.getElementById('custom-pts-input').focus(); }
         function cuError(msg, focusId) {
@@ -3384,6 +3410,8 @@
 		}
 		
         function renderLeaderboard() {
+            // A student who no longer exists (deleted on any device) is gone from every window: their open profile closes quietly, no message.
+            if (profileShownId && !students.some(x => x.id === profileShownId)) closeModal();
 		    const list = document.getElementById('leaderboard');
 		    const query = document.getElementById('frontend-search').value.toLowerCase().trim();
 		    frontSearchIdx = -1;
@@ -3545,7 +3573,7 @@
                         <p class="text-[10px] text-stone-400 font-mono uppercase">${esc(h.date)}</p>
                     </div>
                     <div class="text-right">
-                        <p class="font-black ${color} text-lg">${sign}${h.change}</p>
+                        <p class="font-normal ${color} text-lg tabular-nums flex items-center justify-end gap-0.5">${isPos ? ICO('plus') : (h.change < 0 ? ICO('minus') : '')}${Math.abs(h.change)}</p>
                         <p class="text-[10px] text-stone-400 uppercase font-bold">Total: ${h.totalAfter}</p>
                     </div>
                 </div>`;
@@ -3563,6 +3591,7 @@
         async function openProfileModal(id) {
             const s = students.find(x => x.id === id);
             if(!s) return;
+            profileShownId = id;
             const publicSearch = document.getElementById('frontend-search');
             if (publicSearch) { publicSearch.value = ''; publicSearch.blur(); }
 
@@ -3607,7 +3636,7 @@
         }
 
         function closeModal() {
-            profileTok++;
+            profileTok++; profileShownId = null;
             document.getElementById('profile-modal').classList.add('hidden');
             softFocus('frontend-search');
         }
@@ -3725,7 +3754,7 @@
 			closeProfile();
             // Hard wipe admin validation state flags
             loggedInAdmin = "";
-            loggedInAdminProfile = null; isGuestSession = false;
+            loggedInAdminProfile = null; loggedInAdminPass = ''; isGuestSession = false;
             closeRedeem(); closeRec(); closeRecSuccess();
             refreshSettings();
             activeID = null;
@@ -3808,7 +3837,7 @@
                 b.innerHTML = `
                     <div class="flex justify-between items-center w-full mb-1">
                         <span>${i.l}</span>
-                        <span class="text-green-600 dark:text-green-400 text-lg">+${i.p}</span>
+                        <span class="text-green-600 dark:text-green-400 text-lg font-normal tracking-normal tabular-nums inline-flex items-center gap-0.5">${ICO('plus')}${i.p}</span>
                     </div>
                     <div class="text-[9px] font-serif text-stone-500 dark:text-stone-400 normal-case tracking-normal">${i.d}</div>
                 `;
@@ -3822,7 +3851,7 @@
                 b.innerHTML = `
                     <div class="flex justify-between items-center w-full mb-1">
                         <span>${i.l}</span>
-                        <span class="text-red-600 dark:text-red-400 text-lg">${i.p}</span>
+                        <span class="text-red-600 dark:text-red-400 text-lg font-normal tracking-normal tabular-nums inline-flex items-center gap-0.5">${ICO('minus')}${Math.abs(i.p)}</span>
                     </div>
                     <div class="text-[9px] font-serif text-stone-500 dark:text-stone-400 normal-case tracking-normal">${i.d}</div>
                 `;
