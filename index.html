@@ -197,8 +197,6 @@
         #perk-grid.profile-columns > div { min-width: 0; }
         .guest-restricted { opacity: .38 !important; filter: grayscale(1); cursor: not-allowed !important; }
 
-        /* Sign icons (plusicon.svg / minusicon.svg / plusminusicon.svg) */
-        .ico { width: 1em; height: 1em; flex: none; display: inline-block; vertical-align: -.14em; object-fit: contain; }
         .perk-ico { display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; border-radius: 9999px; flex: none; font-size: .95rem; }
         /* ± Custom button: icon only, fixed at the centre of the Rewards / Penalties headers. The two headers are cut in a circle around it (mask), so they curve to match. */
         #perk-wrap { --pg: 1rem; --bd: 3rem; --nb: 1.7rem; --nr: calc(var(--bd) / 2 + .4rem); position: relative; }
@@ -210,7 +208,7 @@
         #perk-grid > div:first-child { -webkit-mask-image: radial-gradient(circle var(--nr) at calc(100% + var(--pg) / 2) var(--nb), transparent calc(var(--nr) - .6px), #000 var(--nr)); mask-image: radial-gradient(circle var(--nr) at calc(100% + var(--pg) / 2) var(--nb), transparent calc(var(--nr) - .6px), #000 var(--nr)); }
         #perk-grid > div:last-child { -webkit-mask-image: radial-gradient(circle var(--nr) at calc(0px - var(--pg) / 2) var(--nb), transparent calc(var(--nr) - .6px), #000 var(--nr)); mask-image: radial-gradient(circle var(--nr) at calc(0px - var(--pg) / 2) var(--nb), transparent calc(var(--nr) - .6px), #000 var(--nr)); }
         #custom-go-btn { display: flex; align-items: center; justify-content: center; gap: .5rem; }
-        #custom-go-btn .ico { font-size: 1.2rem; }
+        #custom-go-btn .ps-mono { font-size: 1.2rem; }
         /* Custom menu colours follow the sign: green = reward, red = penalty */
         #custom-pts-input.cu-pos { color: #16a34a; border-color: #22c55e; }
         #custom-pts-input.cu-neg { color: #dc2626; border-color: #ef4444; }
@@ -256,6 +254,9 @@
         .ico-openlink       { --m:url("openlink.svg"); }
         .ico-couponrefund   { --m:url("couponrefund.svg"); }
         .ico-systemmodeicon { --m:url("systemmodeicon.svg"); }
+        .ico-plusicon       { --m:url("plusicon.svg"); }         /* 800x800 black SVGs, painted with the text colour around them: */
+        .ico-minusicon      { --m:url("minusicon.svg"); }        /* green / red on the reward and penalty labels, dark on the amber button, white on the coloured buttons */
+        .ico-plusminusicon  { --m:url("plusminusicon.svg"); }
         /* ---- LOADING: white wash over the page, a spinning 3D gold coin, "Loading" with bouncing dots ---- */
         #busy-overlay { position:fixed; inset:0; z-index:300; display:flex; align-items:center; justify-content:center; opacity:0; transition:opacity .22s ease; }
         #busy-overlay.hidden { display:none; }      /* the id rule above would otherwise beat Tailwind's .hidden */
@@ -486,12 +487,12 @@
                         </div>
                     </div>
                     <div id="perk-wrap">
-                    <button id="custom-pts-btn" type="button" onclick="openCustomPts()" aria-label="Custom points" title="Custom points"><img src="plusminusicon.svg" alt="±" class="ico"></button>
+                    <button id="custom-pts-btn" type="button" onclick="openCustomPts()" aria-label="Custom points" title="Custom points"><span class="ps-mono ico-plusminusicon" aria-hidden="true"></span></button>
                     <div id="perk-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="bg-green-50 dark:bg-stone-800/50 rounded-2xl border-2 border-green-100 dark:border-green-900/30 flex flex-col max-h-[240px] overflow-hidden shadow-inner">
                             <div class="p-4 pb-3 bg-green-50 dark:bg-stone-800/95 sticky top-0 z-10 border-b-2 border-green-200 dark:border-green-800/60 shadow-sm backdrop-blur-md">
                                 <h5 class="font-black text-green-700 dark:text-green-400 uppercase text-sm tracking-widest flex items-center justify-start gap-2 m-0">
-                                    <span class="perk-ico bg-green-200 dark:bg-green-900 text-green-800 dark:text-green-300"><img src="plusicon.svg" alt="+" class="ico"></span> Rewards
+                                    <span class="perk-ico bg-green-200 dark:bg-green-900 text-green-800 dark:text-green-300"><span class="ps-mono ico-plusicon" aria-hidden="true"></span></span> Rewards
                                 </h5>
                             </div>
                             <div class="p-4 overflow-y-auto">
@@ -501,7 +502,7 @@
                         <div class="bg-red-50 dark:bg-stone-800/50 rounded-2xl border-2 border-red-100 dark:border-red-900/30 flex flex-col max-h-[240px] overflow-hidden shadow-inner">
                             <div class="p-4 pb-3 bg-red-50 dark:bg-stone-800/95 sticky top-0 z-10 border-b-2 border-red-200 dark:border-red-800/60 shadow-sm backdrop-blur-md">
                                 <h5 class="font-black text-red-700 dark:text-red-400 uppercase text-sm tracking-widest flex items-center justify-end gap-2 m-0">
-                                    Penalties <span class="perk-ico bg-red-200 dark:bg-red-900 text-red-800 dark:text-red-300"><img src="minusicon.svg" alt="−" class="ico"></span>
+                                    Penalties <span class="perk-ico bg-red-200 dark:bg-red-900 text-red-800 dark:text-red-300"><span class="ps-mono ico-minusicon" aria-hidden="true"></span></span>
                                 </h5>
                             </div>
                             <div class="p-4 overflow-y-auto">
@@ -642,21 +643,21 @@
         <div class="bg-orange-50 dark:bg-stone-900 text-stone-900 dark:text-stone-100 w-full max-w-md rounded-3xl shadow-2xl overflow-hidden border-4 border-amber-500 flex flex-col max-h-[90vh]">
             <div class="bg-amber-400 p-5 flex justify-between items-center border-b-4 border-amber-600">
                 <div>
-                    <h3 class="text-xl font-black text-stone-900 tracking-widest uppercase flex items-center gap-2"><img src="plusminusicon.svg" alt="±" class="ico"> Custom</h3>
+                    <h3 class="text-xl font-black text-stone-900 tracking-widest uppercase flex items-center gap-2"><span class="ps-mono ico-plusminusicon" aria-hidden="true"></span> Custom</h3>
                     <p id="custom-sub" class="text-xs font-bold text-stone-800 tracking-widest uppercase"></p>
                 </div>
                 <button type="button" onclick="closeCustomPts()" style="--kh-bg:#fbbf24;--kh-fg:#1c1917;" class="btn-key text-stone-900 text-2xl font-black hover:text-red-700 px-2">✕<span class="keyhint">Esc</span></button>
             </div>
             <div class="p-5 overflow-y-auto">
-                <label for="custom-pts-input" class="block text-xs font-black text-orange-700 dark:text-amber-500 uppercase tracking-widest mb-2">Points (limit <img src="plusminusicon.svg" alt="±" class="ico">100)</label>
+                <label for="custom-pts-input" class="block text-xs font-black text-orange-700 dark:text-amber-500 uppercase tracking-widest mb-2">Points (limit <span class="ps-mono ico-plusminusicon" aria-hidden="true"></span>100)</label>
                 <div class="flex gap-3 items-stretch mb-4">
                     <input id="custom-pts-input" type="text" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="0 - 100" oninput="cuSanitize()" onkeydown="cuPointsKey(event)" class="cu-pos min-w-0 flex-1 border-4 p-3 rounded-2xl outline-none bg-white dark:bg-stone-800 dark:border-stone-700 font-black text-2xl text-center transition shadow-inner">
-                    <button id="custom-sign-btn" type="button" onclick="toggleCustomSign()" aria-label="Switch between reward and penalty" class="cu-pos w-16 rounded-2xl font-black text-4xl leading-none shadow-md transition"><img src="plusicon.svg" alt="+" class="ico" style="font-size:2.1rem"></button>
+                    <button id="custom-sign-btn" type="button" onclick="toggleCustomSign()" aria-label="Switch between reward and penalty" class="cu-pos w-16 rounded-2xl font-black text-4xl leading-none shadow-md transition"><span class="ps-mono ico-plusicon" style="font-size:2.1rem" aria-hidden="true"></span></button>
                 </div>
                 <label for="custom-reason" class="block text-xs font-black text-orange-700 dark:text-amber-500 uppercase tracking-widest mb-2">Reason</label>
                 <input id="custom-reason" type="text" autocomplete="off" maxlength="60" placeholder="Why? e.g. Helped clean the lab" onkeydown="cuReasonKey(event)" class="w-full border-4 p-3 rounded-2xl outline-none border-amber-100 focus:border-amber-500 bg-white dark:bg-stone-800 dark:border-stone-700 dark:focus:border-amber-500 dark:text-white font-bold transition shadow-inner mb-3">
                 <p id="custom-err" class="hidden text-sm font-bold text-red-600 dark:text-red-400 mb-3"></p>
-                <button id="custom-go-btn" type="button" onclick="administerCustom()" onkeydown="cuGoKey(event)" class="cu-pos w-full py-3 rounded-2xl font-black uppercase tracking-widest text-sm shadow-lg border-b-4 border-black/40 transition"><img src="plusicon.svg" alt="+" class="ico"> Administer Reward</button>
+                <button id="custom-go-btn" type="button" onclick="administerCustom()" onkeydown="cuGoKey(event)" class="cu-pos w-full py-3 rounded-2xl font-black uppercase tracking-widest text-sm shadow-lg border-b-4 border-black/40 transition"><span class="ps-mono ico-plusicon" aria-hidden="true"></span> Administer Reward</button>
             </div>
         </div>
     </div>
@@ -772,17 +773,109 @@
         const multi = 10;
         const CONFIG = { 
             STARTING_POINTS: 10, 
-            RESET_STEP: 1 * multi,        // the "10 points" used by the monthly-reset rules below (scales with multi)
-            RESET_BRONZE_GAP: 2 * multi,  // highest Bronze score after a reset = Silver threshold - this
-            RESET_GOLD_DROP: 20 * multi,  // Gold restarts at Gold threshold - this
+            // Monthly reset: the score each tier starts the new month with (whole numbers, scaled with `multi`)
+            RESET: { STEP: 1 * multi, BRONZE_CAP: 43 * multi, SILVER: 47 * multi, GOLD: 75 * multi, PLATINUM: 115 * multi },
+            // The old fixed thresholds. Tiers are dynamic now (see TIER_CFG); these only set the lowest score a coupon of that tier may carry.
             TIERS: { 
                 PLATINUM: 135 * multi, 
                 GOLD: 91 * multi, 
                 SILVER: 49 * multi 
             } 
         };
-        const ICON_FILE = { plus: 'plusicon.svg', minus: 'minusicon.svg', plusminus: 'plusminusicon.svg' }, ICON_ALT = { plus: '+', minus: '\u2212', plusminus: '\u00b1' };   // the sign icons sit beside index.html like the other icon files
-        const ICO = (k, style) => `<img src="${ICON_FILE[k]}" alt="${ICON_ALT[k]}" class="ico"${style ? ' style="' + style + '"' : ''}>`;
+        const ICO = (k, style) => `<span class="ps-mono ico-${k}icon"${style ? ' style="' + style + '"' : ''} aria-hidden="true"></span>`;   // k = plus | minus | plusminus (black SVG icons, painted with the text colour)
+        // ===================== DYNAMIC TIER BOUNDARIES =====================
+        // Students with points above 0 are ranked; 0 is Neutral and below 0 is Negative (never ranked).
+        // A tier needs BOTH a place near the top (rank) AND a minimum score (bar). Checked from the top: Platinum, then Gold, then Silver, otherwise Bronze.
+        // The bars and the number of places are worked out at every Monthly Reset from the final scores and then stay fixed until the next one.
+        const TIER_CFG = {
+            AVG_ORG: 460, SPREAD: 400,                                  // a usual organisation has 460 students; the share ranges below stretch over 460 +/- 400
+            PCT: { P: [8, 10], G: [12, 15], S: [17, 20] },              // share of the ranked students per tier, in %: [largest organisation, smallest organisation]
+            BAR: { P: [1300, 1400], G: [900, 1000], S: [500, 600] },    // minimum score per tier: [when most scores are low, when most are high]
+            MAJORITY: [100, 500],                                       // the typical (median) score that is stretched over the bar ranges above
+            MIN_POOL: 30                                                // fewer ranked students than this: no rank limit, middle bars (too few to rank fairly)
+        };
+        let tierBounds = null, tierBoundsVer = 0;      // saved boundaries of the last Monthly Reset (null until the first one)
+        function setTierBounds(b) { tierBounds = b || null; tierBoundsVer++; }
+        const tClamp = (v, a, b) => Math.min(b, Math.max(a, v));
+        // Failsafe boundaries: the middle of every bar range and no rank limit
+        function tierDefaults(n) {
+            const B = TIER_CFG.BAR, mid = r => Math.round((r[0] + r[1]) / 2), c = Math.max(0, n | 0);
+            return { v: 1, n: c, t: 0.5, bar: { P: mid(B.P), G: mid(B.G), S: mid(B.S) }, cut: { P: c, G: c, S: c }, at: '' };
+        }
+        // scores -> boundaries. bar = minimum score; cut = the last place (counted from the top) that can still hold that tier.
+        function computeTierBounds(scores) {
+            const C = TIER_CFG, pos = (scores || []).map(Number).filter(v => isFinite(v) && v > 0).sort((a, b) => b - a), n = pos.length;
+            if (n < C.MIN_POOL) return tierDefaults(n);
+            const med = n % 2 ? pos[(n - 1) / 2] : (pos[n / 2 - 1] + pos[n / 2]) / 2;
+            const t = tClamp((med - C.MAJORITY[0]) / (C.MAJORITY[1] - C.MAJORITY[0]), 0, 1);       // 0 = low scores, 1 = high scores
+            const size = tClamp((n - (C.AVG_ORG - C.SPREAD)) / (2 * C.SPREAD), 0, 1);               // 0 = small organisation, 1 = large
+            const bar = {}, cnt = {};
+            ['P', 'G', 'S'].forEach(k => {
+                bar[k] = Math.round(C.BAR[k][0] + (C.BAR[k][1] - C.BAR[k][0]) * t);                 // low scores -> lower bar
+                const pct = C.PCT[k][1] - (C.PCT[k][1] - C.PCT[k][0]) * size;                         // more students -> smaller share
+                cnt[k] = Math.floor(n * pct / 100 + 1e-9);                                            // whole students only (71.9 -> 71)
+            });
+            return { v: 1, n, t: Math.round(t * 1000) / 1000, bar, cut: { P: cnt.P, G: cnt.P + cnt.G, S: cnt.P + cnt.G + cnt.S }, at: '' };
+        }
+        // Anything read back from the cloud or a backup file is checked before it is trusted
+        function validBounds(b) {
+            if (!b || typeof b !== 'object' || !b.bar || !b.cut) return false;
+            const C = TIER_CFG;
+            for (const k of ['P', 'G', 'S']) {
+                if (!Number.isInteger(b.bar[k]) || b.bar[k] < C.BAR[k][0] || b.bar[k] > C.BAR[k][1]) return false;
+                if (!Number.isInteger(b.cut[k]) || b.cut[k] < 0 || b.cut[k] > 1000000) return false;
+            }
+            return b.bar.S < b.bar.G && b.bar.G < b.bar.P && b.cut.P <= b.cut.G && b.cut.G <= b.cut.S;
+        }
+        // place of a score among the positive scores (high -> low list): 1 + how many are strictly higher, so equal scores share the better place
+        function tierPlaceOf(pos, p) {
+            let lo = 0, hi = pos.length;
+            while (lo < hi) { const mid = (lo + hi) >> 1; if (pos[mid] > p) lo = mid + 1; else hi = mid; }
+            return lo + 1;
+        }
+        function tierWith(b, pos, p) {
+            p = Number(p); if (!isFinite(p)) p = 0;
+            if (p < 0) return 'Negative';
+            if (p === 0) return 'Neutral';
+            const r = tierPlaceOf(pos, p);
+            if (r <= b.cut.P && p >= b.bar.P) return 'Platinum';
+            if (r <= b.cut.G && p >= b.bar.G) return 'Gold';
+            if (r <= b.cut.S && p >= b.bar.S) return 'Silver';
+            return 'Bronze';
+        }
+        // The list of positive scores is rebuilt only when the scores (or the saved boundaries) changed
+        let _tc = { key: null, pos: [], b: null, prov: true };
+        function tierCtx() {
+            let n = 0, sum = 0, sq = 0;
+            for (let i = 0; i < students.length; i++) { const v = Number(students[i].points); if (isFinite(v) && v > 0) { n++; sum += v; sq += v * v; } }
+            const key = n + '|' + sum + '|' + sq + '|' + tierBoundsVer;
+            if (key !== _tc.key) {
+                const pos = []; students.forEach(st => { const v = Number(st.points); if (isFinite(v) && v > 0) pos.push(v); });
+                pos.sort((a, b) => b - a);
+                let b = validBounds(tierBounds) ? tierBounds : null; const prov = !b;
+                // Before the first Monthly Reset there is nothing saved: use boundaries worked out from the current scores (not saved)
+                if (!b) { try { b = computeTierBounds(pos); if (!validBounds(b)) b = tierDefaults(pos.length); } catch (e) { b = tierDefaults(pos.length); } }
+                _tc = { key, pos, b, prov };
+            }
+            return _tc;
+        }
+        const tierNameOf = p => { const c = tierCtx(); return tierWith(c.b, c.pos, p); };    // Platinum | Gold | Silver | Bronze | Neutral | Negative
+        // How far a score is from the next tier: points still needed and places still to climb (0 = that condition is already met)
+        function tierGap(p) {
+            const c = tierCtx(), b = c.b; p = Number(p); if (!isFinite(p)) p = 0;
+            const name = tierWith(b, c.pos, p);
+            if (name === 'Platinum') return null;
+            if (name === 'Negative' || name === 'Neutral') return { next: 'Bronze', pts: Math.floor(-p) + 1, places: 0 };
+            const k = { Bronze: 'S', Silver: 'G', Gold: 'P' }[name];
+            return { next: { S: 'Silver', G: 'Gold', P: 'Platinum' }[k], pts: Math.max(0, Math.ceil(b.bar[k] - p)), places: Math.max(0, tierPlaceOf(c.pos, p) - b.cut[k]) };
+        }
+        function tierGapHtml(p) {
+            const g = tierGap(p); if (!g || (g.pts <= 0 && g.places <= 0)) return '';
+            const bits = [];
+            if (g.pts > 0) bits.push(g.pts + ' point' + (g.pts === 1 ? '' : 's'));
+            if (g.places > 0) bits.push(g.places + ' place' + (g.places === 1 ? '' : 's'));
+            return bits.join(', ') + ' away from next tier ' + tierIcon(g.next, 1);
+        }
         const POS_LIST = [
             {l:"Attendance", p: 1 * multi, d:"Present the entire week(per week)."}, {l:"Uniform", p: 1 * multi, d:"Perfect Dress Code all week(per week)."}, {l:"Helping", p: 0.5 * multi, d:"Assisting peers or teachers(per day)."}, {l:"Polite", p: 0.5 * multi, d:"Exemplary manners(per day)."},
             {l:"Curious", p: 1 * multi, d:"Research or Completed Work deeply at home(per subject)."}, {l:"Grade Up", p: 2.5 * multi, d:"Improvement of +10% or more from last month(per subject)."}, {l:"Participation", p: 1.5 * multi, d:"Active engagement in extracurriculars(per week)."}, {l:"Extra Credit", p: 1 * multi, d:"Voluntary extra assignments(per assignment)."},
@@ -936,7 +1029,7 @@
             2: { file: 'Coin2.png', w: 457, h: 457, x: 3, y: 23,  cw: 451, ch: 422 },
             3: { file: 'Coin3.png', w: 634, h: 634, x: 7, y: 131, cw: 620, ch: 461 }
         };
-        const coinLevel = p => p >= CONFIG.TIERS.PLATINUM ? 3 : p >= CONFIG.TIERS.GOLD ? 2 : 1;      // up to Silver: Coin1, Gold: Coin2, Platinum: Coin3
+        const coinLevel = p => { const t = tierNameOf(p); return t === 'Platinum' ? 3 : t === 'Gold' ? 2 : 1; };      // up to Silver: Coin1, Gold: Coin2, Platinum: Coin3
         const coinImg = (lvl, em) => {
             const c = COIN_FILES[lvl], px = c.w === c.cw ? 0 : c.x / (c.w - c.cw) * 100, py = c.h === c.ch ? 0 : c.y / (c.h - c.ch) * 100;
             return `<span class="coin-ico" role="img" aria-label="coins" style="height:calc(${em}em * var(--ps-img));aspect-ratio:${c.cw}/${c.ch};background-image:url(${c.file});background-size:${(c.w / c.cw * 100).toFixed(2)}% ${(c.h / c.ch * 100).toFixed(2)}%;background-position:${px.toFixed(2)}% ${py.toFixed(2)}%"></span>`;
@@ -1052,10 +1145,10 @@
         // Reads the student documents of a snapshot into memory (and the reset date from s1). Only students whose stored text changed are
         // decompressed again. Returns true when the student list changed.
         function loadStudentBlocks(snap) {
-            const encNow = {}, loc = {}, json = {}; let reset = 'Never', changed = false;
+            const encNow = {}, loc = {}, json = {}; let reset = 'Never', changed = false, tbRaw = '';
             snap.forEach(d => {
                 const x = d.data() || {}, m = x.m || {};
-                if (d.id === 's1' && typeof x.reset === 'string') reset = x.reset;
+                if (d.id === 's1') { if (typeof x.reset === 'string') reset = x.reset; if (typeof x.tb === 'string') tbRaw = x.tb; }
                 for (const k in m) {
                     if (typeof m[k] !== 'string') continue;
                     encNow[k] = m[k]; loc[k] = d.id;
@@ -1065,9 +1158,13 @@
             });
             stuEnc = encNow; stuLoc = loc;
             if (reset !== lastResetDate) { lastResetDate = reset; updateLastReset(); }
+            // the saved tier boundaries (checked; anything unreadable counts as "none saved")
+            let tbNew = null; if (tbRaw) { try { const o = JSON.parse(tbRaw); if (validBounds(o)) tbNew = o; } catch (e) { /* ignore */ } }
+            const tbChanged = JSON.stringify(tbNew) !== JSON.stringify(tierBounds);
+            if (tbChanged) setTierBounds(tbNew);
             for (const k in json) if (syncedStudents[k] !== json[k]) changed = true;
             for (const k in syncedStudents) if (!(k in json)) changed = true;
-            if (!changed) return false;
+            if (!changed) return tbChanged;
             syncedStudents = json;
             students = sortStudents(Object.values(json).map(t => parseJ(t, null)).filter(Boolean));
             return true;
@@ -1088,7 +1185,7 @@
         function rollbackStudents(prev, ops) {
             ops.forEach(o => (o.keys || []).forEach(k => { if (k in prev) syncedStudents[k] = prev[k]; else delete syncedStudents[k]; }));
         }
-        const saveResetDate = v => { if (orgReady && adminActive) cloudWrite([{ ref: stuRef('s1'), data: { reset: v } }]); };
+        const saveResetDate = v => { if (orgReady && adminActive) cloudWrite([{ ref: stuRef('s1'), data: { reset: v, tb: tierBounds ? JSON.stringify(tierBounds) : '' } }]); };   // the date and the tier boundaries of that reset are saved together
         window.addEventListener('beforeunload', e => { if (pendingWrites > 0) { e.preventDefault(); e.returnValue = ''; } });
 
         function initFirebase() {
@@ -1221,7 +1318,7 @@
         function orgLogout() {
             unsubs.forEach(u => { try { u(); } catch (e) {} }); unsubs = [];
             orgReady = false; orgId = null;
-            students = []; admins = []; ledgerCache = {}; syncedStudents = {}; syncedLedger = {}; stuEnc = {}; stuLoc = {}; cLoc = {}; lastResetDate = 'Never'; activeID = null;
+            students = []; admins = []; ledgerCache = {}; syncedStudents = {}; syncedLedger = {}; stuEnc = {}; stuLoc = {}; cLoc = {}; lastResetDate = 'Never'; setTierBounds(null); activeID = null;
             orgPassMem = ''; profileTok++;
             document.getElementById('org-badge').classList.add('hidden');
             document.getElementById('org-exit-btn').classList.add('hidden');
@@ -1341,7 +1438,7 @@
             if (guestBlocked('export data')) return;
             if (!orgReady || !adminActive) return;
             const data = { app: 'PointSystem', format: 1, orgId, exportedAt: new Date().toISOString(),
-                students, admins, ledger: ledgerCache, lastResetDate };
+                students, admins, ledger: ledgerCache, lastResetDate, tierBounds };
             const p = n => String(n).padStart(2, '0'), d = new Date();
             const a = document.createElement('a');
             a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
@@ -1370,6 +1467,7 @@
                 const lg = {}; if (d.ledger && typeof d.ledger === 'object') Object.keys(d.ledger).forEach(k => { if (/^[A-Za-z0-9_-]+$/.test(k) && d.ledger[k] && typeof d.ledger[k] === 'object') lg[k] = d.ledger[k]; });
                 Coupons.saveLedger(lg);
                 lastResetDate = d.lastResetDate || 'Never';
+                setTierBounds(validBounds(d.tierBounds) ? d.tierBounds : null);
                 activeID = null;
                 saveAdmins(); saveResetDate(lastResetDate); save();
                 performAdminLogout();                       // signs out to the Rankings page
@@ -1437,7 +1535,7 @@
         const RULES = {
             validDays: 2,         // a coupon expires this many days after it is issued
             futureSlackMin: 5,    // tolerated clock difference (minutes) before "issued in the future" is flagged
-            tierMin: { S: CONFIG.TIERS.SILVER, G: CONFIG.TIERS.GOLD, P: CONFIG.TIERS.PLATINUM },   // minimum score for each tier letter
+            tierMin: { S: Math.min(TIER_CFG.BAR.S[0], CONFIG.TIERS.SILVER), G: Math.min(TIER_CFG.BAR.G[0], CONFIG.TIERS.GOLD), P: Math.min(TIER_CFG.BAR.P[0], CONFIG.TIERS.PLATINUM) },   // lowest score a coupon of each tier letter can carry (tiers move with the boundaries, so a coupon is only checked against the lowest possible bar)
         };
         
         // ===================== CORE START =====================
@@ -1481,7 +1579,7 @@
             return A62[Math.floor(v / 62)] + A62[v % 62];
         }
         
-        // Which tier letter a score earns (N = Bronze and below, cannot use coupons)
+        // The highest tier letter a score could ever carry (lowest possible bars; N = Bronze and below, cannot use coupons). Used to sanity-check coupons.
         function tierFor(sign, score) {
             if (sign !== 'p') return 'N';
             if (score >= RULES.tierMin.P) return 'P';
@@ -1562,7 +1660,7 @@
             if (issued - now > RULES.futureSlackMin * 60000) fail('Issue date/time is in the future.');
             if (now - issued > RULES.validDays * 86400000) fail(`Coupon expired: it is valid for ${RULES.validDays} days after issue.`);
             const expectTier = tierFor(f.sg1, score);
-            if (f.cl1 !== expectTier) fail(`Tier ${f.cl1} does not match the score (this score earns tier ${expectTier}).`);
+            if ((RANK_BY_LETTER[f.cl1] || 0) > (RANK_BY_LETTER[expectTier] || 0)) fail(`Tier ${f.cl1} does not match the score (this score is too low for it).`);
             if (f.cl1 === 'N') fail('Tier N (Bronze and below) cannot use coupons.');
             const exp = new Date(issued.getTime() + RULES.validDays * 86400000);
         
@@ -1592,7 +1690,8 @@
         const TIER_BY_LETTER = { S: 'Silver', G: 'Gold', P: 'Platinum' };
         const LETTER_BY_TIER = { Silver: 'S', Gold: 'G', Platinum: 'P' };
         const RANK_BY_LETTER = { S: 1, G: 2, P: 3 };
-        const tierRank = pts => pts >= CONFIG.TIERS.PLATINUM ? 3 : pts >= CONFIG.TIERS.GOLD ? 2 : pts >= CONFIG.TIERS.SILVER ? 1 : 0;
+        const tierRank = pts => ({ Platinum: 3, Gold: 2, Silver: 1 })[tierNameOf(pts)] || 0;     // the student's tier today (dynamic)
+        const tierLetterNow = pts => ({ Platinum: 'P', Gold: 'G', Silver: 'S' })[tierNameOf(pts)] || 'N';
 
         // Perk ID = letter A-D (how many options were picked) + digit (which combination of that size)
         const comb = (n, k, start = 0, cur = []) => k === 0 ? [cur] :
@@ -1670,7 +1769,7 @@
             try {
                 for (let t = 0; t < 20 && !code; t++) {
                     const c = makeCode({
-                        uid: s.id, score: pts, sign: 'p', cls: tierFor('p', pts), req, year,
+                        uid: s.id, score: pts, sign: 'p', cls: tierLetterNow(pts), req, year,
                         f4: clean(loggedInAdminProfile.fname, LIMITS.firstNameLen), l5: clean(loggedInAdminProfile.lname, LIMITS.lastNameLen),
                         date: pad(now.getDate(), 2) + pad(now.getMonth() + 1, 2) + now.getFullYear(),
                         time: pad(now.getHours(), 2) + pad(now.getMinutes(), 2)
@@ -1725,7 +1824,7 @@
             if (rec.cost !== unitCost(r.parsed.benefit) * r.parsed.idx.length) return err('Coupon cost does not match the options in its coupon ID.');
             if (h.change !== -rec.cost) return err(`History shows ${h.change} points for this coupon, expected -${rec.cost}.`);
             if (h.totalAfter + rec.cost !== d.score || rec.score !== d.score) return err(`History balance ${h.totalAfter} + ${rec.cost} = ${h.totalAfter + rec.cost} does not match the coupon's score ${d.score}.`);
-            if (tierFor('p', d.score) !== d.cls) return err('The coupon score does not match its tier.');
+            if ((RANK_BY_LETTER[d.cls] || 0) > (RANK_BY_LETTER[tierFor('p', d.score)] || 0)) return err('The coupon score does not match its tier.');
             rec.usedMs = Date.now(); rec.usedBy = loggedInAdmin;
             saveLedger(ledger);
             return { ok: true, uid: d.uid, req: d.req, tier: rec.tier, benefit: rec.benefit, perks: rec.perks, cost: rec.cost, issuer: rec.issuer, issued: `${d.date} at ${d.time}` };
@@ -3063,28 +3162,35 @@
             return hist.map((h, i) => { if (ns[i] !== undefined) cur = ns[i]; return cur; });
         }
 
-        // Score a student starts the new month with, by the tier they finished in. Every number comes from CONFIG,
-        // so it follows the tier thresholds automatically if `multi` (or a threshold) is changed.
-        //   Negative / Neutral : RESET_STEP - |points|             (0 gives RESET_STEP)
-        //   Bronze             : at least RESET_STEP, at most Silver threshold - RESET_BRONZE_GAP (470); otherwise unchanged
-        //   Silver             : Silver threshold - RESET_STEP      (480)
-        //   Gold               : Gold threshold - RESET_GOLD_DROP   (710)
-        //   Platinum           : Gold threshold + RESET_STEP        (920)
-        function monthlyResetTarget(points) {
-            const T = CONFIG.TIERS, step = CONFIG.RESET_STEP;
-            if (points >= T.PLATINUM) return T.GOLD + step;
-            if (points >= T.GOLD) return T.GOLD - CONFIG.RESET_GOLD_DROP;
-            if (points >= T.SILVER) return T.SILVER - step;
-            if (points > 0) return Math.min(Math.max(points, step), T.SILVER - CONFIG.RESET_BRONZE_GAP);
-            return step - Math.abs(points);
+        // Score a student starts the new month with, by the tier they finished in (all whole numbers; every value comes from CONFIG.RESET):
+        //   Negative / Neutral : 10 - |points|          (0 gives 10)
+        //   Bronze             : 10 or less -> 10; above 10 -> unchanged, at most 430
+        //   Silver 470 / Gold 750 / Platinum 1150
+        function monthlyResetTarget(points, tier) {
+            const R = CONFIG.RESET; let p = Number(points); if (!isFinite(p)) p = 0;
+            let t;
+            if (tier === 'Platinum') t = R.PLATINUM;
+            else if (tier === 'Gold') t = R.GOLD;
+            else if (tier === 'Silver') t = R.SILVER;
+            else if (tier === 'Bronze') t = Math.min(Math.max(p, R.STEP), R.BRONZE_CAP);
+            else t = R.STEP - Math.abs(p);
+            t = Math.floor(t);
+            return isFinite(t) ? t : R.STEP;
         }
 
         function monthlyReset() {
             if (guestBlocked('trigger a Monthly Reset')) return;
 		    if(!adminActive || !confirm(`Reset the month for all ${students.length} students? Every score is reset by tier. This cannot be undone.`)) return;
 
-		    students.forEach(s => {
-		        const newPts = monthlyResetTarget(s.points);
+		    // 1. New tier boundaries from the final scores, before any score changes. If that fails the saved ones stay; with none, safe defaults.
+		    let nb = null;
+		    try { nb = computeTierBounds(students.map(s => s.points)); if (!validBounds(nb)) nb = null; } catch (e) { console.error('Tier boundaries could not be calculated', e); }
+		    if (!nb) nb = validBounds(tierBounds) ? JSON.parse(JSON.stringify(tierBounds)) : tierDefaults(students.filter(s => Number(s.points) > 0).length);
+		    // 2. Everyone's finishing tier under those boundaries, worked out for ALL students before the first score is touched
+		    const pos = students.map(s => Number(s.points)).filter(v => isFinite(v) && v > 0).sort((a, b) => b - a);
+		    const plan = students.map(s => ({ s, tier: tierWith(nb, pos, s.points) }));
+		    plan.forEach(({ s, tier }) => {
+		        const newPts = monthlyResetTarget(s.points, tier);
 				const diff = newPts - s.points;
 		        const eps = historyEpochs(s.history || []);
 		        const nextPeriod = (eps.length ? eps[eps.length - 1] : 0) + 1;
@@ -3092,6 +3198,7 @@
 		        // Always push the reset marker to keep point arithmetic accurate, but using "Monthly Reset" as the reason
 		        addHistory(s, diff, "Monthly Reset");
 		        s.history[s.history.length - 1].n = nextPeriod;
+		        if (s.points !== newPts) { s.points = newPts; s.history[s.history.length - 1].totalAfter = newPts; }   // whole numbers, never a rounding leftover
 
 		        // Only two graph colours may exist. The new period reuses the colour of the period before the
 		        // previous one, so everything older than the previous reset marker is deleted (the "Account Created" tag stays).
@@ -3103,6 +3210,7 @@
 		        }
 		    });
 		    lastResetDate = getFormattedDate();
+		    nb.at = lastResetDate; setTierBounds(nb);   // kept until the next Monthly Reset
 		    updateLastReset();
 		    save();
 		    saveResetDate(lastResetDate);   // after the scores, so the date never runs ahead of them
@@ -3322,12 +3430,14 @@
 		
 		    let plati = 0, gol = 0, silv = 0, bron = 0, neutr = 0, nega = 0;
 		    allStudents.forEach(st => {
-		        if (st.points >= CONFIG.TIERS.PLATINUM) plati++;
-		        else if (st.points >= CONFIG.TIERS.GOLD) gol++;
-		        else if (st.points >= CONFIG.TIERS.SILVER) silv++;
-				else if (st.points > 0) bron++;
-				else if (st.points === 0) neutr++;
-				else if (st.points < 0) nega++;
+		        switch (tierNameOf(st.points)) {
+		            case 'Platinum': plati++; break;
+		            case 'Gold': gol++; break;
+		            case 'Silver': silv++; break;
+		            case 'Bronze': bron++; break;
+		            case 'Neutral': neutr++; break;
+		            default: nega++;
+		        }
 		    });
 		
 		    const max = Math.max(plati, gol, silv, bron, neutr, nega,1);
@@ -3375,15 +3485,16 @@
 		}
 		
 		function getTierBadge(points) {
-		    if (points >= CONFIG.TIERS.PLATINUM) {
+		    const tn = tierNameOf(points);
+		    if (tn === 'Platinum') {
 		        return `<span class="px-2.5 py-1 bg-cyan-100 text-cyan-800 dark:bg-cyan-900/50 dark:text-cyan-400 border border-cyan-300 dark:border-cyan-800 rounded-lg text-[10px] font-black tracking-wider uppercase flex items-center justify-center gap-1 w-24">${tierIcon('Platinum', 1.5)} Platinum</span>`;
-		    } else if (points >= CONFIG.TIERS.GOLD) {
+		    } else if (tn === 'Gold') {
 		        return `<span class="px-2.5 py-1 bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-400 border border-amber-300 dark:border-amber-800 rounded-lg text-[10px] font-black tracking-wider uppercase flex items-center justify-center gap-1 w-24">${tierIcon('Gold', 1.5)} Gold</span>`;
-		    } else if (points >= CONFIG.TIERS.SILVER) {
+		    } else if (tn === 'Silver') {
 		        return `<span class="px-2.5 py-1 bg-stone-200 text-stone-800 dark:bg-stone-800/80 dark:text-stone-300 border border-stone-300 dark:border-stone-700 rounded-lg text-[10px] font-black tracking-wider uppercase flex items-center justify-center gap-1 w-24">${tierIcon('Silver', 1.5)} Silver</span>`;
-		    } else if (points > 0) {
+		    } else if (tn === 'Bronze') {
 		        return `<span class="px-2.5 py-1 bg-orange-100 text-orange-800 dark:bg-orange-900/50 dark:text-orange-400 border border-orange-300 dark:border-orange-800 rounded-lg text-[10px] font-black tracking-wider uppercase flex items-center justify-center gap-1 w-24">${tierIcon('Bronze', 1.5)} Bronze</span>`;
-		    } else if (points === 0) {
+		    } else if (tn === 'Neutral') {
 		        return `<span class="px-2.5 py-1 bg-slate-100 text-slate-600 dark:bg-slate-900/80 dark:text-slate-400 border border-slate-300 dark:border-slate-800 rounded-lg text-[10px] font-black tracking-wider uppercase flex items-center justify-center gap-1 w-24">${tierIcon('Neutral', 1.5)} Neutral</span>`;
 		    } else {
 		        return `<span class="px-2.5 py-1 bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-400 border border-red-300 dark:border-red-900/50 rounded-lg text-[10px] font-black tracking-wider uppercase flex items-center justify-center gap-1 w-24">${tierIcon('Negative', 1.5)} Negative</span>`;
@@ -3398,15 +3509,11 @@
 		    Neutral: 'bg-slate-100 dark:bg-slate-900/80 border border-slate-300 dark:border-slate-800',
 		    Negative: 'bg-red-100 dark:bg-red-900/50 border border-red-300 dark:border-red-900/50'
 		};
-		const tierNameOf = p => p >= CONFIG.TIERS.PLATINUM ? 'Platinum' : p >= CONFIG.TIERS.GOLD ? 'Gold' : p >= CONFIG.TIERS.SILVER ? 'Silver' : p > 0 ? 'Bronze' : p === 0 ? 'Neutral' : 'Negative';   // same thresholds as getTierBadge
+		// tierNameOf(points) is the dynamic tier lookup defined with the tier boundaries near the top of the script
 
 		function getTierTextOnly(points) {
-		    if (points >= CONFIG.TIERS.PLATINUM) return `- ${tierIcon('Platinum')} Platinum`;
-		    if (points >= CONFIG.TIERS.GOLD) return `- ${tierIcon('Gold')} Gold`;
-		    if (points >= CONFIG.TIERS.SILVER) return `- ${tierIcon('Silver')} Silver`;
-		    if (points > 0) return `- ${tierIcon('Bronze')} Bronze`;
-		    if (points === 0) return `- ${tierIcon('Neutral')} Neutral`;
-		    return `- ${tierIcon('Negative')} Negative`;
+		    const n = tierNameOf(points);
+		    return `- ${tierIcon(n)} ${n}`;
 		}
 		
         function renderLeaderboard() {
@@ -3481,12 +3588,7 @@
 		        if (!matchesQuery) return false;
 		        
 		        if (activeFilters.size > 0) {
-		            let sTierName = "Negative";
-		            if (s.points >= CONFIG.TIERS.PLATINUM) sTierName = "Platinum";
-		            else if (s.points >= CONFIG.TIERS.GOLD) sTierName = "Gold";
-		            else if (s.points >= CONFIG.TIERS.SILVER) sTierName = "Silver";
-		            else if (s.points > 0) sTierName = "Bronze";
-		            else if (s.points === 0) sTierName = "Neutral";
+		            const sTierName = tierNameOf(s.points);
 		            
 		            return activeFilters.has(sTierName);
 		        }
@@ -3504,7 +3606,7 @@
 		    // 5. Render to screen
 		    list.innerHTML = filtered.map((s) => {
 		        const colorClass = s.points > 0 ? 'text-green-500' : (s.points === 0 ? 'text-stone-400' : 'text-red-500');
-		        const tierBadge = getTierBadge(s.points);
+		        const tierBadge = getTierBadge(s.points), gapHtml = tierGapHtml(s.points);
 		    
 		        return `
 		            <button class="front-result-btn w-full h-28 flex items-center justify-between gap-3 px-5 bg-white dark:bg-stone-800 hover:bg-orange-50 dark:hover:bg-stone-700 transition rounded-2xl mb-3 border-2 border-transparent focus:outline-none shrink-0" data-id="${esc(s.id)}" onclick="openProfileModal(this.dataset.id)">
@@ -3515,6 +3617,7 @@
 		                    <div class="min-w-0 text-left">
 		                        <h4 class="font-black text-2xl text-maroon dark:text-amber-400 tracking-tight truncate">${esc(s.id)}</h4>
 		                        <div class="flex mt-1">${tierBadge}</div>
+		                        ${gapHtml ? `<p class="mt-1 text-[11px] sm:text-xs font-bold leading-tight text-stone-500 dark:text-stone-400">${gapHtml}</p>` : ''}
 		                    </div>
 		                </div>
 		                <div class="flex flex-col items-end justify-center shrink-0">
